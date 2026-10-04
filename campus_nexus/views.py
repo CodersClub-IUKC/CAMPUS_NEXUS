@@ -2,6 +2,7 @@ from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework.parsers import MultiPartParser, FormParser
+from campus_nexus.payment_permissions import CanManagePayments, payment_management_association
 
 from campus_nexus.models import (
     Faculty, Course, Association, Member,
@@ -129,14 +130,26 @@ class CabinetMemberDetailView(BaseAuthenticatedView, generics.RetrieveUpdateDest
     serializer_class = CabinetMemberSerializer
 
 #  Payment
-class PaymentListView(BaseAuthenticatedView, generics.ListCreateAPIView):
-    queryset = Payment.objects.all()
+class PaymentManagementMixin(BaseAuthenticatedView):
+    permission_classes = (CanManagePayments,)
+
+    def get_queryset(self):
+        queryset = Payment.objects.select_related("membership", "charge", "fee")
+        association_id = payment_management_association(self.request.user)
+        if association_id is not None:
+            queryset = queryset.filter(membership__association_id=association_id)
+        return queryset
+
+    def perform_create(self, serializer):
+        serializer.save(recorded_by=self.request.user)
+
+
+class PaymentListView(PaymentManagementMixin, generics.ListCreateAPIView):
     serializer_class = PaymentSerializer
     parser_classes = (MultiPartParser, FormParser)  # handle receipt upload
 
 
-class PaymentDetailView(BaseAuthenticatedView, generics.RetrieveUpdateDestroyAPIView):
-    queryset = Payment.objects.all()
+class PaymentDetailView(PaymentManagementMixin, generics.RetrieveUpdateDestroyAPIView):
     serializer_class = PaymentSerializer
     parser_classes = (MultiPartParser, FormParser)
 

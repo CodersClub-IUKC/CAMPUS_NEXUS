@@ -1,8 +1,12 @@
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APITestCase
@@ -18,7 +22,9 @@ from campus_nexus.models import (
     Membership,
     MembershipApplication,
     Payment,
+    Notification,
 )
+from campus_nexus.services import payment_receipts
 from campus_nexus.services.membership_application import (
     approve_membership_application,
     create_membership_application,
@@ -274,15 +280,156 @@ class MemberFinanceApiTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["results"], [])
 
-    def test_receipt_endpoint_is_scoped_and_documents_no_pdf_support(self):
+    def test_receipt_endpoint_generates_pdf_and_preserves_scope(self):
         self.authenticate()
 
         own_receipt = self.client.get(f"/api/v1/payments/{self.payment.pk}/receipt/")
         other_receipt = self.client.get(f"/api/v1/payments/{self.other_payment.pk}/receipt/")
 
-        self.assertEqual(own_receipt.status_code, 501)
-        self.assertIn("PDF receipt generation is not available", own_receipt.data["detail"])
+        self.assertEqual(own_receipt.status_code, 200)
+        self.assertEqual(own_receipt['Content-Type'], 'application/pdf')
+        self.assertTrue(own_receipt.content.startswith(b'%PDF-'))
+        self.assertEqual(
+            own_receipt['Content-Disposition'],
+            f'attachment; filename="payment-receipt-{self.payment.pk}.pdf"',
+        )
+        self.assertIn('private', own_receipt['Cache-Control'])
+        self.assertIn('no-store', own_receipt['Cache-Control'])
         self.assertEqual(other_receipt.status_code, 404)
+
+    def receipt_url(self, payment=None):
+        return f"/api/v1/payments/{(payment or self.payment).pk}/receipt/"
+
+    def test_receipt_accepts_explicit_pdf_header_and_returns_json_errors(self):
+        self.authenticate()
+        response = self.client.get(self.receipt_url(), HTTP_ACCEPT='application/pdf')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'application/pdf')
+        self.assertTrue(response.content.startswith(b'%PDF-'))
+        response = self.client.get(self.receipt_url(self.other_payment), HTTP_ACCEPT='application/pdf')
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response['Content-Type'], 'application/json')
+        self.assertIn('detail', response.json())
+        self.client.force_authenticate(user=None)
+        self.client.credentials()
+        response = self.client.get(self.receipt_url(), HTTP_ACCEPT='application/pdf')
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response['Content-Type'], 'application/json')
+
+    def test_receipt_nonexistent_payment(self):
+        self.authenticate()
+        self.assertEqual(self.client.get('/api/v1/payments/999999/receipt/').status_code, 404)
+
+    def test_receipt_requires_authenticated_member(self):
+        self.assertEqual(self.client.get(self.receipt_url()).status_code, 401)
+        self.client.force_authenticate(self.staff_user)
+        self.assertEqual(self.client.get(self.receipt_url()).status_code, 403)
+
+    def test_receipt_rejects_reversed_payment(self):
+        self.authenticate()
+        payment = Payment.objects.get(reference_code='REV-001')
+        response = self.client.get(self.receipt_url(payment))
+        self.assertEqual(response.status_code, 409)
+        self.assertIn('no-store', response['Cache-Control'])
+
+    def test_receipt_rejects_invalid_payment_records(self):
+        self.authenticate()
+        cases = (
+            {'amount_paid': Decimal('0.00')},
+            {'status': 'invalid'},
+            {'charge_id': self.other_charge.pk},
+        )
+        original = {'amount_paid': self.payment.amount_paid, 'status': 'recorded', 'charge_id': self.charge.pk}
+        for changes in cases:
+            with self.subTest(changes=changes):
+                Payment.objects.filter(pk=self.payment.pk).update(**original)
+                Payment.objects.filter(pk=self.payment.pk).update(**changes)
+                self.assertEqual(self.client.get(self.receipt_url()).status_code, 409)
+
+    def test_receipt_rejects_cancelled_charge(self):
+        self.authenticate()
+        Charge.objects.filter(pk=self.charge.pk).update(status='cancelled')
+        self.assertEqual(self.client.get(self.receipt_url()).status_code, 409)
+
+    def test_partial_payment_content_uses_server_records_ignoring_query_parameters(self):
+        self.authenticate()
+        with patch.object(payment_receipts, 'Paragraph', wraps=payment_receipts.Paragraph) as paragraph:
+            response = self.client.get(self.receipt_url(), {
+                'amount': '99999999', 'member': 'Forged Member', 'reference': 'FORGED',
+                'association': 'Forged Association', 'status': 'paid', 'paid_at': '1900-01-01',
+            })
+        text = '\n'.join(call.args[0] for call in paragraph.call_args_list)
+        self.assertEqual(response.status_code, 200)
+        for value in ('Amount paid: UGX 30,000.00', 'Member: Safia Nalukwago',
+                      'Association: Coders Club', 'Payment reference: REC-001',
+                      'Payment status: Recorded', 'This receipt acknowledges this payment only.',
+                      'Charge: Membership Fee', 'Generated on:', 'Payment date:', 'Recorded date:'):
+            self.assertIn(value, text)
+        for value in ('99999999', 'Forged', 'FORGED', '1900-01-01', 'PAID IN FULL'):
+            self.assertNotIn(value, text)
+
+    def test_legacy_blank_reference_charge_less_payment_is_read_only(self):
+        self.authenticate()
+        # update bypasses reference generation, representing an existing legacy row.
+        Payment.objects.filter(pk=self.payment.pk).update(reference_code='', charge=None)
+        with patch.object(payment_receipts, 'Paragraph', wraps=payment_receipts.Paragraph) as paragraph:
+            response = self.client.get(self.receipt_url())
+        self.assertEqual(response.status_code, 200)
+        text = '\n'.join(call.args[0] for call in paragraph.call_args_list)
+        self.assertIn(f'Internal payment ID: {self.payment.pk}', text)
+        self.assertNotIn('Payment reference:', text)
+        self.payment.refresh_from_db()
+        self.assertEqual(self.payment.reference_code, '')
+        self.assertIsNone(self.payment.charge_id)
+
+    def test_receipt_handles_long_unicode_names_and_escapes_markup(self):
+        self.authenticate()
+        Member.objects.filter(pk=self.member.pk).update(first_name='Élodie Łukasz 中文 ' * 3, last_name='A&B <img src="https://invalid.example/">')
+        Charge.objects.filter(pk=self.charge.pk).update(title='X' * 200)
+        with patch.object(payment_receipts, 'Paragraph', wraps=payment_receipts.Paragraph) as paragraph:
+            response = self.client.get(self.receipt_url())
+        self.assertEqual(response.status_code, 200)
+        text = '\n'.join(call.args[0] for call in paragraph.call_args_list)
+        self.assertIn('Élodie Łukasz', text)
+        self.assertIn('[U+4E2D][U+6587]', text)
+        self.assertIn('Unicode code points', text)
+        self.assertIn('A&amp;B &lt;img', text)
+
+    def test_receipt_filename_never_uses_reference_text(self):
+        self.authenticate()
+        Payment.objects.filter(pk=self.payment.pk).update(reference_code='../unsafe\r\nfilename')
+        response = self.client.get(self.receipt_url())
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Disposition'],
+                         f'attachment; filename="payment-receipt-{self.payment.pk}.pdf"')
+
+    def test_receipt_performs_no_database_writes_or_email(self):
+        self.authenticate()
+        MembershipApplication.objects.create(
+            member=self.member, association=self.association, membership=self.membership,
+            charge=self.charge, status=MembershipApplication.STATUS_APPROVED_PENDING_PAYMENT,
+        )
+        models = (Payment, Charge, Membership, MembershipApplication, Notification, AuditLog)
+        before = {model: list(model.objects.order_by('pk').values()) for model in models}
+        mail.outbox.clear()
+        with CaptureQueriesContext(connection) as queries, self.captureOnCommitCallbacks(execute=True):
+            response = self.client.get(self.receipt_url())
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(queries.captured_queries)
+        for query in queries:
+            self.assertTrue(query['sql'].lstrip().upper().startswith('SELECT'), query['sql'])
+        self.assertEqual(before, {model: list(model.objects.order_by('pk').values()) for model in models})
+        self.assertEqual(mail.outbox, [])
+
+    def test_receipts_for_multiple_associations_and_same_association_other_member(self):
+        self.authenticate()
+        own_membership = Membership.objects.create(member=self.member, association=self.other_association)
+        own_payment = Payment.objects.create(membership=own_membership, amount_paid=Decimal('10.00'))
+        foreign_membership = Membership.objects.create(member=self.other_member, association=self.association)
+        foreign_payment = Payment.objects.create(membership=foreign_membership, amount_paid=Decimal('10.00'))
+        self.assertEqual(self.client.get(self.receipt_url()).status_code, 200)
+        self.assertEqual(self.client.get(self.receipt_url(own_payment)).status_code, 200)
+        self.assertEqual(self.client.get(self.receipt_url(foreign_payment)).status_code, 404)
 
     def test_dashboard_finance_matches_summary(self):
         self.authenticate()

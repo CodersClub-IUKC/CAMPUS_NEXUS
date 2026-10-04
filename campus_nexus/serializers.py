@@ -50,6 +50,40 @@ class PaymentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Payment
         fields = '__all__'
+        read_only_fields = ('recorded_by', 'recorded_at')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get('request')
+        # Restrict writable relations as well as the payment queryset itself.
+        # No request context must never grant an unrestricted write scope.
+        for name in ('membership', 'charge', 'fee'):
+            queryset = self.fields[name].queryset
+            if request is None or not request.user.is_authenticated:
+                queryset = queryset.none()
+            elif not request.user.is_superuser:
+                assoc_admin = getattr(request.user, 'association_admin', None)
+                queryset = (
+                    queryset.filter(association_id=assoc_admin.association_id)
+                    if assoc_admin else queryset.none()
+                )
+            self.fields[name].queryset = queryset
+
+    def validate(self, attrs):
+        from copy import copy
+        from django.core.exceptions import ValidationError
+
+        candidate = copy(self.instance) if self.instance is not None else Payment()
+        for name, value in attrs.items():
+            setattr(candidate, name, value)
+        if candidate.fee_id and candidate.membership_id:
+            if candidate.fee.association_id != candidate.membership.association_id:
+                raise serializers.ValidationError({'fee': 'Fee must belong to the membership association.'})
+        try:
+            candidate.full_clean()
+        except ValidationError as exc:
+            raise serializers.ValidationError(exc.message_dict)
+        return attrs
 
 
 class EventSerializer(serializers.ModelSerializer):

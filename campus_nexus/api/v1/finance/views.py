@@ -1,6 +1,10 @@
 from rest_framework import generics, status
 from rest_framework.response import Response
+from rest_framework.renderers import BrowsableAPIRenderer, JSONRenderer
 from rest_framework.views import APIView
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
+from django.utils.cache import patch_cache_control
 
 from campus_nexus.api.v1.finance.serializers import (
     ChargeDetailSerializer,
@@ -17,6 +21,7 @@ from campus_nexus.services.member_finance import (
     get_member_finance_summary,
     get_member_payment_queryset,
 )
+from campus_nexus.services.payment_receipts import InvalidReceiptPayment, render_payment_receipt
 
 
 class FinanceSummaryView(APIView):
@@ -103,19 +108,33 @@ class PaymentInstructionListView(generics.ListAPIView):
         )
 
 
+class ReceiptPDFRenderer(JSONRenderer):
+    """Accept PDF downloads; retain structured JSON for authentication/eligibility errors."""
+
+    media_type = "application/pdf"
+    format = "pdf"
+
+    def render(self, data, accepted_media_type=None, renderer_context=None):
+        # Successful PDFs are returned directly as HttpResponse, not through this renderer.
+        renderer_context["response"]["Content-Type"] = "application/json"
+        return super().render(data, accepted_media_type, renderer_context)
+
+
 class PaymentReceiptView(APIView):
     permission_classes = (IsAuthenticatedMember,)
+    renderer_classes = (JSONRenderer, BrowsableAPIRenderer, ReceiptPDFRenderer)
 
     def get(self, request, identifier):
-        payment_exists = get_member_payment_queryset(request.user.member_profile).filter(pk=identifier).exists()
-        if not payment_exists:
-            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
-        return Response(
-            {
-                "detail": (
-                    "PDF receipt generation is not available yet. "
-                    "The current backend stores receipt images but has no safe PDF receipt architecture."
-                )
-            },
-            status=status.HTTP_501_NOT_IMPLEMENTED,
+        payment = get_object_or_404(
+            get_member_payment_queryset(request.user.member_profile), pk=identifier
         )
+        try:
+            pdf = render_payment_receipt(payment)
+        except InvalidReceiptPayment as exc:
+            response = Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
+        else:
+            response = HttpResponse(pdf, content_type="application/pdf")
+            # Only an internal integer ID enters the filename, never arbitrary reference text.
+            response["Content-Disposition"] = f'attachment; filename="payment-receipt-{payment.pk}.pdf"'
+        patch_cache_control(response, private=True, no_store=True)
+        return response
