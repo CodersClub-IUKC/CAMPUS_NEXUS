@@ -24,7 +24,7 @@ from campus_nexus.models import (
 )
 from campus_nexus.services.charges import get_or_create_charge_for_fee, create_charge_custom
 from .notifications.email_utils import send_payment_recorded_email
-from campus_nexus.services.subscriptions import ensure_current_subscription_charge, recompute_overdue_flags_for_association
+from campus_nexus.services.subscriptions import ensure_current_subscription_charge, get_subscription_fee, recompute_overdue_flags_for_association
 from campus_nexus.services.subscription_emails import send_subscription_reminder_email
 from campus_nexus.services.audit import record_audit_event
 from campus_nexus.services.onboarding import send_onboarding_invitation_email
@@ -1993,7 +1993,7 @@ class ChargeAdmin(CheckUserIdentityMixin, admin.ModelAdmin):
         Changelist buttons hit this endpoint.
         scope can be: due_soon | overdue
         """
-        if not (request.user.is_superuser or self.is_association_admin(request)):
+        if not (request.user.is_superuser or (self.is_association_admin(request) and self.has_view_permission(request))):
             self.message_user(request, "You are not allowed to perform this action.", level=messages.ERROR)
             return redirect("..")
 
@@ -2074,12 +2074,15 @@ class ChargeAdmin(CheckUserIdentityMixin, admin.ModelAdmin):
 
         assoc_admin = getattr(request.user, "association_admin", None)
         if assoc_admin:
-            # Keep fresh for their association
-            recompute_overdue_flags_for_association(assoc_admin.association_id)
+            # Keep fresh for their association, once per request
+            if not getattr(request, "charges_are_current", False):
+                recompute_overdue_flags_for_association(assoc_admin.association_id)
 
-            # Ensure current cycle exists (you already do this)
-            for m in assoc_admin.association.memberships.all().select_related("association"):
-                ensure_current_subscription_charge(m)
+                # Ensure current cycle exists (you already do this)
+                if get_subscription_fee(assoc_admin.association_id):
+                    for m in assoc_admin.association.memberships.all().select_related("association"):
+                        ensure_current_subscription_charge(m)
+                request.charges_are_current = True
 
             return qs.filter(association=assoc_admin.association)
 
@@ -2590,6 +2593,7 @@ class ExpenseAdmin(CheckUserIdentityMixin, admin.ModelAdmin):
 class EventAdmin(CheckUserIdentityMixin, admin.ModelAdmin):
     list_display = ("title", "association", "event_date", "created_at", "venue", "posted_by")
     list_filter = (AssociationListFilter, "event_date")
+    search_fields = ("title", "venue", "association__name")
     ordering = ("-created_at",)
     exclude = ("id",)
 
@@ -3449,3 +3453,11 @@ class BillMembershipAdmin(CheckUserIdentityMixin, admin.ModelAdmin):
             )
         ]
         return custom_urls + urls
+
+
+# ---------------------------------------------------------------------
+# Role switches (must stay last, so every admin class above is covered)
+# ---------------------------------------------------------------------
+from .services.role_switches import enforce as enforce_role_switches
+
+enforce_role_switches()

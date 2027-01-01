@@ -7,6 +7,7 @@ from django.contrib import admin as dj_admin, messages
 from django.utils import timezone
 from django.db.models import Sum, Count, Q
 from .models import Bill, BillMembership, Membership, Association, BillableItem
+from .services.role_switches import BILLING, is_on
 from .services.import_export.centre import (
     ImportExportError,
     build_preview,
@@ -131,6 +132,9 @@ def waive_bill_membership(request, billmembership_id):
 def billing_dashboard(request, association_id=None):
     """Dashboard showing billing statistics"""
     
+    if not is_on(request, BILLING):
+        return HttpResponseForbidden("Access denied")
+
     # Permission check and association filtering
     if request.user.is_superuser and association_id:
         association = Association.objects.get(id=association_id)

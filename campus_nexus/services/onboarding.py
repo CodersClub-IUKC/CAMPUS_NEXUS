@@ -8,6 +8,9 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
 
+from campus_nexus.services.member_password_reset import make_password_reset_url
+
+
 def build_password_setup_link(*, user, base_url=None):
     root_url = (base_url or getattr(settings, "CAMPUS_NEXUS_SITE_URL", "")).strip()
     if not root_url:
@@ -24,7 +27,11 @@ def send_onboarding_invitation_email(*, user, invited_by=None, base_url=None):
     if not getattr(user, "email", ""):
         return False
 
-    setup_link = build_password_setup_link(user=user, base_url=base_url)
+    if hasattr(user, "member_profile") and not user.is_staff:
+        # Members sign in to their own portal. The link above ends at the staff sign-in, which turns them away.
+        setup_link = make_password_reset_url(user)[0]
+    else:
+        setup_link = build_password_setup_link(user=user, base_url=base_url)
     display_name = user.get_full_name() or user.get_username()
 
     inviter_line = ""
@@ -38,6 +45,7 @@ def send_onboarding_invitation_email(*, user, invited_by=None, base_url=None):
         f"{inviter_line}"
         "Use the secure link below to set your password and activate access:\n"
         f"{setup_link}\n\n"
+        f"Your username is {user.get_username()}\n\n"
         "This link can only be used once and expires automatically.\n"
         "If you were not expecting this invitation, ignore this message.\n\n"
         "Campus Nexus"

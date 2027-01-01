@@ -164,6 +164,7 @@ JAZZMIN_SETTINGS = {
     # Links to put along the top menu
     "topmenu_links": [
         {"name": "Home", "url": "admin:index", "permissions": ["auth.view_user"]},
+        {"name": "New dashboard", "url": "staff:app"},
         {},
         {"model": "auth.User"},
         {"app": "campus_nexus"},
@@ -302,6 +303,9 @@ JAZZMIN_UI_TWEAKS = {
     },
     "actions_sticky_top": False,
 }
+
+# Where signing in lands when no page was asked for.
+LOGIN_REDIRECT_URL = "staff:app"
 
 ASSOCIATION_DEFAULT_THEME = ("#3b82f6", "#64748b")
 CAMPUS_NEXUS_SITE_URL = os.getenv("CAMPUS_NEXUS_SITE_URL", "http://localhost:8000")

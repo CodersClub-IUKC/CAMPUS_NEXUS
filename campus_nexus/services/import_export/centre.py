@@ -32,6 +32,7 @@ from campus_nexus.models import (
     Payment,
 )
 from campus_nexus.services.audit import record_audit_event
+from campus_nexus.services.role_switches import IMPORT_EXPORT, is_on
 from campus_nexus.services.charges import create_charge_custom, get_or_create_charge_for_fee
 
 
@@ -317,6 +318,8 @@ def can_view_module(request, spec):
     role = user_role(request)
     if role == "superuser":
         return True
+    if not (is_on(request, IMPORT_EXPORT) and is_on(request, spec.model)):
+        return False
     if role == "guild":
         return spec.key not in {"payments", "expenses"}
     if role == "dean":
@@ -333,6 +336,8 @@ def can_import_module(request, spec):
         return False
     if request.user.is_superuser:
         return True
+    if not (is_on(request, IMPORT_EXPORT) and is_on(request, spec.model, "add")):
+        return False
     if user_role(request) == "guild":
         return spec.key in {"members", "memberships", "faculties", "courses", "events", "announcements", "fees", "bills", "billable_items", "bill_memberships"}
     if user_role(request) == "association_admin":
@@ -843,7 +848,7 @@ def build_preview(request, module_key, uploaded_file, mode):
         raise PermissionDenied("You are not allowed to import this module.")
     if mode not in {"create", "upsert"}:
         mode = "create"
-    if mode == "upsert" and not spec.updateable:
+    if mode == "upsert" and not (spec.updateable and is_on(request, spec.model, "change")):
         mode = "create"
 
     ext, headers, raw_rows = parse_upload(uploaded_file)

@@ -32,9 +32,43 @@ jobs:
       - name: Test suite
         run: python manage.py test -v 2
 
+  staff-app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: staff
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: staff/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Committed build is up to date
+        run: |
+          git add -A ../campus_nexus/static/staff
+          git diff --cached --exit-code --stat
+
   # The server deploys the production branch, so only tested code reaches it.
   publish:
-    needs: test
+    needs: [test, staff-app]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

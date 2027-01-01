@@ -384,6 +384,11 @@ def activate_membership_if_paid_for_charge(*, charge: Charge, actor=None) -> Mem
 def sync_membership_payment_state_for_charge(*, charge: Charge, actor=None) -> MembershipApplication | None:
     application = getattr(charge, "membership_application", None)
     if application is None:
+        # Charges that didn't come from an application still need their status kept in step.
+        old_status = charge.status
+        charge.recompute_status()
+        if charge.status != old_status:
+            charge.save(update_fields=["status"])
         return None
 
     with transaction.atomic():
