@@ -251,7 +251,10 @@ main() {
 
   mkdir -p "$STATE_DIR" && chmod 700 "$STATE_DIR" || exit 1
   exec 9> "$STATE_DIR/lock"
-  if ! flock -n 9; then
+  # A backup waits its turn: cron may start it in the same minute as a deploy.
+  local wait=0
+  [ "$mode" != --backup ] || wait=900
+  if ! flock -w "$wait" 9; then
     [ "$mode" = --auto ] || say "Another deployment or backup is running (or flock is missing). Try again shortly."
     [ "$mode" = --auto ]; exit
   fi
