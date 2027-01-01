@@ -44,12 +44,12 @@ PROJECT_DIR=$PWD bash ~/first-deploy.sh
 rm ~/first-deploy.sh
 ```
 
-Then add two jobs in cPanel > Cron Jobs. Namecheap does not allow intervals under 5 minutes.
+Then add two jobs in cPanel > Cron Jobs. Namecheap does not allow intervals under 5 minutes. The server clock is 8 hours behind Kampala in winter and 7 in summer.
 
 | When | Command |
 | --- | --- |
 | Every 5 minutes (`*/5 * * * *`) | `/bin/bash $HOME/campusnexus.codersug.com/CAMPUS_NEXUS/deploy.sh --auto` |
-| Every night (`30 0 * * *`) | `/bin/bash $HOME/campusnexus.codersug.com/CAMPUS_NEXUS/deploy.sh --backup` |
+| Every night, 3:03 AM in Kampala (`3 19 * * *`) | `/bin/bash $HOME/campusnexus.codersug.com/CAMPUS_NEXUS/deploy.sh --backup` |
 
 With the first job, a merge goes live by itself. Leave it out to deploy by hand. It prints nothing unless it deploys, so a cron email address in cPanel receives one message per deployment.
 
