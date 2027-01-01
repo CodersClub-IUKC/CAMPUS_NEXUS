@@ -9,6 +9,12 @@
 set -uo pipefail
 
 PROJECT_DIR="${PROJECT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
+# Passenger watches tmp/restart.txt in the cPanel app root. On the live server
+# that is the folder above this checkout.
+if [ -z "${APP_ROOT:-}" ]; then
+  APP_ROOT="$PROJECT_DIR"
+  if [ -f "$PROJECT_DIR/../passenger_wsgi.py" ]; then APP_ROOT="$(cd "$PROJECT_DIR/.." && pwd)"; fi
+fi
 VIRTUALENV="${VIRTUALENV:-/home/codemsdx/virtualenv/campusnexus.codersug.com/3.12}"
 # CI moves this branch forward only after the tests pass on main.
 BRANCH="${BRANCH:-production}"
@@ -95,7 +101,8 @@ call_command(module["Command"](), sys.argv[1])
 }
 
 restart_and_verify() {
-  mkdir -p tmp && git rev-parse HEAD > tmp/release && touch tmp/restart.txt && site_healthy
+  mkdir -p tmp "$APP_ROOT/tmp" && git rev-parse HEAD > tmp/release &&
+    touch "$APP_ROOT/tmp/restart.txt" && site_healthy
 }
 
 release() {
@@ -223,6 +230,7 @@ check_server() {
   git rev-parse --verify --quiet HEAD >/dev/null; report $? "The website folder is a Git checkout"
   git ls-remote --exit-code origin "refs/heads/$BRANCH" >/dev/null 2>&1; report $? "GitHub is reachable and has a $BRANCH branch"
   [ -z "$(local_changes)" ]; report $? "No code files were edited on the server"
+  grep -qs PassengerAppRoot "$APP_ROOT/.htaccess"; report $? "App folder is $APP_ROOT"
   activate >/dev/null; report $? "Python virtual environment"
   python manage.py migrate --check >/dev/null 2>&1; report $? "Database reachable and up to date"
   command -v mysqldump >/dev/null || command -v mariadb-dump >/dev/null; report $? "Database backup tool"
