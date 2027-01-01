@@ -70,3 +70,7 @@ Recommended process:
 2. Run `--dry-run` first and fix all skipped-row errors.
 3. Run the committed import command.
 4. Use admin for manual additions (guild admin or superuser only).
+
+## Deployment
+
+See [docs/deployment.md](docs/deployment.md).
