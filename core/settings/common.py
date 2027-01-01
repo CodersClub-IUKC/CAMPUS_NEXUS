@@ -33,10 +33,14 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "campus_nexus.middleware.ClassicAdminMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # "campus_nexus.middleware.AssociationWhiteLabellingMiddleware",
 ]
+
+# Everyone else works in the staff app at /staff/. Set to false to reopen /admin/ to all staff.
+CLASSIC_ADMIN_SUPERUSERS_ONLY = os.getenv("CLASSIC_ADMIN_SUPERUSERS_ONLY", "true").lower() == "true"
 
 ENABLE_ADMIN_LOGIN_RATE_LIMIT = os.getenv("ENABLE_ADMIN_LOGIN_RATE_LIMIT", "true").lower() == "true"
 ADMIN_LOGIN_MAX_ATTEMPTS = int(os.getenv("ADMIN_LOGIN_MAX_ATTEMPTS", "5"))
@@ -119,6 +123,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
     "DEFAULT_THROTTLE_RATES": {
         "password_reset": os.getenv("PASSWORD_RESET_THROTTLE_RATE", "5/hour"),
+        "staff_password": os.getenv("STAFF_PASSWORD_THROTTLE_RATE", "30/hour"),
         "password_reset_confirm": os.getenv("PASSWORD_RESET_CONFIRM_THROTTLE_RATE", "10/hour"),
     },
 }

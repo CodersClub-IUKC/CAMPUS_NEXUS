@@ -1,4 +1,4 @@
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.contrib.admin.sites import AdminSite
 from django.contrib import admin
 from django.contrib.auth import get_user_model
@@ -8,6 +8,8 @@ from django.test import RequestFactory
 from campus_nexus.models import Faculty, Association, Member, Membership, Cabinet, CabinetMember, GuildCabinet
 
 
+# These check each ModelAdmin through its own pages. The staff app runs the same classes.
+@override_settings(CLASSIC_ADMIN_SUPERUSERS_ONLY=False)
 class AdminPrivacyIntegrationTests(TestCase):
     """
     Integration-style tests for admin privacy and membership workflow.

@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 import { useDashboardQuery, useSessionQuery } from './api';
 import { Notices } from './components/Notices';
+import { SignInAgain } from './components/SignInAgain';
 import { Shell } from './components/Shell';
 import { AssociationAdmin } from './pages/AssociationAdmin';
 import { Dean } from './pages/Dean';
@@ -12,6 +13,8 @@ import { Calendar } from './pages/Calendar';
 import { ImportExport } from './pages/ImportExport';
 import { ReportProblem } from './pages/ReportProblem';
 import { Settings } from './pages/Settings';
+import { ChangePassword } from './pages/ChangePassword';
+import { ForgotPassword, ResetPassword, SignIn } from './pages/SignIn';
 import { BillMembers } from './pages/BillMembers';
 import { RecordPage } from './pages/RecordPage';
 import { SectionPage } from './pages/SectionPage';
@@ -23,7 +26,7 @@ function Problem({ retry }: { retry: () => void }) {
   return (
     <div className="message" role="alert">
       <h1>We couldn't load this page</h1>
-      <p>Check your connection, then try again. The <a href="/admin/">classic admin</a> is still available.</p>
+      <p>Check your connection, then try again.</p>
       <button type="button" className="button solid" onClick={retry}>Try again</button>
     </div>
   );
@@ -50,10 +53,23 @@ function DashboardPage({ session }: { session: Session }) {
   }
 }
 
+/** Pages that need nobody signed in. Everything else waits for a session. */
 export function App() {
-  const { data: session, isError, refetch } = useSessionQuery();
+  return (
+    <Routes>
+      <Route path="forgot-password" element={<ForgotPassword />} />
+      <Route path="reset-password/:uid/:token" element={<ResetPassword />} />
+      <Route path="*" element={<Workspace />} />
+    </Routes>
+  );
+}
+
+function Workspace() {
+  const { data: session, isError, error, refetch } = useSessionQuery();
   const theme = useMemo(() => buildTheme(session?.theme ?? { accent: '#1b55e2', 'accent-strong': '#1443b8' }), [session]);
   useLayoutEffect(() => { if (session) applyColors(session.theme); }, [session]);
+  const status = (error as { status?: number } | undefined)?.status;
+  if (!session && (status === 401 || status === 403)) return <SignIn wrongAccount={status === 403} />;
   return (
     <ThemeProvider theme={theme}>
       {isError && !session && <div className="sheet alone"><Problem retry={refetch} /></div>}
@@ -64,6 +80,7 @@ export function App() {
           <Route path="billing" element={<Billing session={session} />} />
           <Route path="import-export" element={<ImportExport session={session} />} />
           <Route path="report-a-problem" element={<ReportProblem session={session} />} />
+          <Route path="password" element={<ChangePassword session={session} />} />
           <Route path="settings" element={<Settings session={session} />} />
           <Route path="bill/:id/attach" element={<BillMembers session={session} />} />
           <Route path=":section" element={<SectionPage session={session} />} />
@@ -79,6 +96,7 @@ export function App() {
         </Routes>
       )}
       <Notices />
+      {session && <SignInAgain session={session} />}
     </ThemeProvider>
   );
 }

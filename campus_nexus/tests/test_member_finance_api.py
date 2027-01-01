@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.exceptions import ValidationError
 from django.db import connection
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
@@ -602,6 +602,8 @@ class MemberFinanceActivationRegressionTests(TestCase):
             duplicate.full_clean()
 
 
+# These check each ModelAdmin through its own pages. The staff app runs the same classes.
+@override_settings(CLASSIC_ADMIN_SUPERUSERS_ONLY=False)
 class AssociationPaymentInstructionAdminTests(TestCase):
     def setUp(self):
         user_model = get_user_model()

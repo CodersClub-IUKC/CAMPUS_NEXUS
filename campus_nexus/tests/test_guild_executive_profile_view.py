@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from campus_nexus.models import (
@@ -14,6 +14,8 @@ from campus_nexus.models import (
 )
 
 
+# These check each ModelAdmin through its own pages. The staff app runs the same classes.
+@override_settings(CLASSIC_ADMIN_SUPERUSERS_ONLY=False)
 class GuildExecutiveProfileViewTests(TestCase):
     @classmethod
     def setUpTestData(cls):

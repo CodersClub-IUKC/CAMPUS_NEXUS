@@ -2,7 +2,7 @@
 
 The React admin at `/staff/`. Django serves it, signs staff in and decides what each role may see and change.
 
-- `npm ci`, then `npm run dev` for development (run Django on port 8000 as well, and sign in at `/admin/` first).
+- `npm ci`, then `npm run dev` for development (run Django on port 8000 as well, then sign in at `/staff/`).
 - `npm run build` writes to `campus_nexus/static/staff/`. **Commit the result**: the server has no Node.js, and CI fails if the committed build is out of date.
 - `npm run lint` and `npm test` are what CI runs.
 

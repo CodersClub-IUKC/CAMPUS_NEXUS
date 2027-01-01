@@ -5,6 +5,7 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.management import call_command
+from django.urls import reverse
 from django.test import TestCase, override_settings
 
 from campus_nexus.models import Association, AssociationAdmin
@@ -34,9 +35,11 @@ class OnboardingInvitationTests(TestCase):
         match = re.search(r"https?://testserver(?P<path>/reset/[^\s]+)", mail.outbox[0].body)
         self.assertIsNotNone(match)
 
-        response = self.client.get(match.group("path"), follow=True)
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Set a new password")
+        uid, token = match.group("path").strip("/").split("/")[1:]
+        self.assertRedirects(
+            self.client.get(match.group("path")), f"/staff/reset-password/{uid}/{token}", fetch_redirect_response=False
+        )
+        self.assertEqual(self.client.get(reverse("staff:reset_password", args=[uid, token])).status_code, 200)
 
     def test_send_onboarding_email_skips_when_user_has_no_email(self):
         self.user.email = ""

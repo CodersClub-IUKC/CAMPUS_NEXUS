@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
@@ -174,6 +174,8 @@ class MemberFeedbackApiTests(APITestCase):
         self.assertEqual(other_detail.status_code, 404)
 
 
+# These check each ModelAdmin through its own pages. The staff app runs the same classes.
+@override_settings(CLASSIC_ADMIN_SUPERUSERS_ONLY=False)
 class MemberFeedbackAdminServiceTests(TestCase):
     def setUp(self):
         user_model = get_user_model()
