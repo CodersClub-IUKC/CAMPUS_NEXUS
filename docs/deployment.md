@@ -1,6 +1,6 @@
 # Deployment
 
-Campus Nexus runs on Namecheap shared hosting as a cPanel Python app.
+Campus Nexus runs on Namecheap shared hosting as a cPanel Python app. The app folder is `~/campusnexus.codersug.com`. It holds `passenger_wsgi.py` and `tmp/restart.txt`, and the Git checkout is in its `CAMPUS_NEXUS` folder.
 
 1. A pull request is merged into `main`.
 2. GitHub runs the tests. If they pass, it moves the `production` branch to that version.
@@ -17,7 +17,7 @@ The staff app's built files are in the repository, so the server does not need N
 Run these in cPanel > Terminal:
 
 ```bash
-cd ~/campusnexus.codersug.com
+cd ~/campusnexus.codersug.com/CAMPUS_NEXUS
 bash deploy.sh            # deploy the latest tested version
 bash deploy.sh --undo     # put the previous version's code back
 bash deploy.sh --backup   # back up the database and uploaded files
@@ -31,7 +31,7 @@ Backups and `history.log`, the list of past deployments, are in `~/campusnexus-b
 The version on the server does not have the new script yet, so run it once from a temporary copy. Do this after `production` appears in GitHub's branch list.
 
 ```bash
-cd ~/campusnexus.codersug.com
+cd ~/campusnexus.codersug.com/CAMPUS_NEXUS
 git fetch origin production
 git show FETCH_HEAD:deploy.sh > ~/first-deploy.sh
 PROJECT_DIR=$PWD bash ~/first-deploy.sh --check
@@ -48,8 +48,8 @@ Then add two jobs in cPanel > Cron Jobs. Namecheap does not allow intervals unde
 
 | When | Command |
 | --- | --- |
-| Every 5 minutes (`*/5 * * * *`) | `/bin/bash $HOME/campusnexus.codersug.com/deploy.sh --auto` |
-| Every night (`30 0 * * *`) | `/bin/bash $HOME/campusnexus.codersug.com/deploy.sh --backup` |
+| Every 5 minutes (`*/5 * * * *`) | `/bin/bash $HOME/campusnexus.codersug.com/CAMPUS_NEXUS/deploy.sh --auto` |
+| Every night (`30 0 * * *`) | `/bin/bash $HOME/campusnexus.codersug.com/CAMPUS_NEXUS/deploy.sh --backup` |
 
 With the first job, a merge goes live by itself. Leave it out to deploy by hand. It prints nothing unless it deploys, so a cron email address in cPanel receives one message per deployment.
 
