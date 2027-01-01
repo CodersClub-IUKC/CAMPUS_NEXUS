@@ -2,7 +2,7 @@ import { Checkbox, MenuItem, Pagination, TextField } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { notify, problem, useRunActionMutation, useSectionQuery } from '../api';
+import { notify, problem, useRunActionMutation, useSectionQuery, useSendRemindersMutation } from '../api';
 import { Cell, isNumeric } from '../components/Cell';
 import { Confirm } from '../components/Confirm';
 import { Go } from '../components/Go';
@@ -82,6 +82,8 @@ export function SectionPage({ session }: { session: Session }) {
   const [chosen, setChosen] = useState<Set<number>>(new Set());
   const [asking, setAsking] = useState<Action | null>(null);
   const [run, { isLoading: busy }] = useRunActionMutation();
+  const [reminding, setReminding] = useState<'overdue' | 'due_soon' | null>(null);
+  const [sendReminders, { isLoading: sending }] = useSendRemindersMutation();
   useEffect(() => setChosen(new Set()), [name, search]);
 
   if (!shown) {
@@ -96,16 +98,24 @@ export function SectionPage({ session }: { session: Session }) {
   const { section, rows, columns, actions } = shown;
   const withActions = actions.length > 0 && rows.length > 0;
   // The first column that isn't a picture is what people click.
-  const lead = Math.max(0, columns.findIndex((_column, i) => !rows.some((row) => row.cells[i].type === 'image')));
+  const ours = session.association?.name;
+  const lead = Math.max(0, columns.findIndex((column) => !/photo|logo|thumb|preview|image/.test(column.name)));
   const pictures = lead > 0;
   // People are listed by full name, not by two half names.
   const surname = columns[lead]?.name === 'first_name' ? columns.findIndex((column) => column.name === 'last_name') : -1;
   const columnsShown = columns.map((column, i) => ({ column: i === lead && surname > 0 ? { ...column, label: 'Name' } : column, i }))
-    .filter(({ i }) => i >= lead && i !== surname);
+    .filter(({ i }) => i >= lead && i !== surname)
+    // Everything an association admin sees is their own association's.
+    .filter(({ column, i }) => i === lead || !ours || column.name !== 'association');
   const toggle = (id: number) => setChosen((old) => { const next = new Set(old); if (!next.delete(id)) next.add(id); return next; });
   const begin = (action: Action) => {
     if (action.page) navigate(`/${name}/${[...chosen][0]}/${action.page}`);
     else setAsking(action);
+  };
+  const remind = async () => {
+    const result = await sendReminders(reminding!);
+    dispatch(notify(result.data?.messages ?? [{ kind: 'error', text: problem(result.error) }]));
+    setReminding(null);
   };
   const finish = async (reason: string) => {
     const body = new FormData();
@@ -125,11 +135,17 @@ export function SectionPage({ session }: { session: Session }) {
           <h1>{section.title}</h1>
           <p>{narrowed ? `${number(shown.count)} of ${number(shown.total)}` : number(shown.total)}</p>
         </div>
+        {name === 'charge' && (
+          <div className="buttons">
+            <button type="button" className="button quiet" onClick={() => setReminding('due_soon')}>Remind: due in 3 days</button>
+            <button type="button" className="button quiet" onClick={() => setReminding('overdue')}>Remind: overdue</button>
+          </div>
+        )}
         {section.can_add && <Go className="button solid" href={`/staff/${name}/new`}><Icon name="plus" />{ADD_LABEL[name] ?? `Add ${section.one}`}</Go>}
       </div>
       <div className="list-tools">
         {shown.searchable && <ListSearch key={name} title={section.title} />}
-        <Filters filters={shown.filters} />
+        <Filters filters={shown.filters.filter((filter) => !ours || filter.title !== 'association')} />
         {narrowed && <button type="button" className="more" onClick={() => setParams({})}>Clear all</button>}
       </div>
       {rows.length === 0
@@ -167,11 +183,11 @@ export function SectionPage({ session }: { session: Session }) {
                         <th key={column.name} scope="row">
                           <Go href={`/staff/${name}/${row.id}`} className="lead-link">
                             {pictures && (row.cells[0].type === 'image' ? <Cell cell={row.cells[0]} /> : <span className="thumb" aria-hidden="true">{row.name[0]}</span>)}
-                            {row.cells[i].type === 'empty' ? row.name : <Cell cell={row.cells[i]} />}{surname > 0 && <> <Cell cell={row.cells[surname]} /></>}
+                            {row.cells[i].type === 'empty' ? row.name : <Cell cell={row.cells[i]} ours={ours} />}{surname > 0 && <> <Cell cell={row.cells[surname]} /></>}
                           </Go>
                         </th>
                       )
-                      : <td key={column.name} data-label={column.label} className={[isNumeric(row.cells[i]) && 'num', row.cells[i].type === 'text' && 'words', row.cells[i].type === 'empty' && 'blank'].filter(Boolean).join(' ')}><Cell cell={row.cells[i]} /></td>))}
+                      : <td key={column.name} data-label={column.label} className={[isNumeric(row.cells[i]) && 'num', row.cells[i].type === 'text' && 'words', row.cells[i].type === 'empty' && 'blank'].filter(Boolean).join(' ')}><Cell cell={row.cells[i]} ours={ours} /></td>))}
                   </tr>
                 ))}
               </tbody>
@@ -192,6 +208,15 @@ export function SectionPage({ session }: { session: Session }) {
           ))}
           <button type="button" className="button plain" onClick={() => setChosen(new Set())}>Clear</button>
         </div>
+      )}
+      {reminding && (
+        <Confirm
+          question={{
+            title: reminding === 'overdue' ? 'Email everyone who is overdue?' : 'Email everyone due in the next 3 days?',
+            body: 'This covers subscription fees that are not fully paid. Each member gets one email.', confirm: 'Send emails',
+          }}
+          busy={sending} onCancel={() => setReminding(null)} onConfirm={remind}
+        />
       )}
       {asking && (
         <Confirm

@@ -1,6 +1,6 @@
 from django.urls import path, re_path
 
-from . import api, app, sections
+from . import api, app, pages, sections
 
 app_name = "staff"
 
@@ -11,6 +11,15 @@ urlpatterns = [
     path("api/staff/v1/open-charges/", api.OpenChargesView.as_view(), name="open_charges"),
     path("api/staff/v1/payments/", api.RecordPaymentView.as_view(), name="record_payment"),
     path("api/staff/v1/announcements/", api.DraftAnnouncementView.as_view(), name="draft_announcement"),
+    path("api/staff/v1/attention/", pages.attention, name="attention"),
+    path("api/staff/v1/calendar/", pages.calendar, name="calendar"),
+    path("api/staff/v1/billing/", pages.billing, name="billing"),
+    path("api/staff/v1/reminders/", pages.send_reminders, name="reminders"),
+    path("api/staff/v1/problem/", pages.report_problem, name="report_problem"),
+    path("api/staff/v1/imports/", pages.modules, name="modules"),
+    path("api/staff/v1/imports/<slug:key>/", pages.import_file, name="import_file"),
+    path("api/staff/v1/imports/<slug:key>/confirm/", pages.confirm_import, name="confirm_import"),
+    path("api/staff/v1/permissions/", pages.permissions, name="permissions"),
     path("api/staff/v1/sections/bill/<int:pk>/members/", sections.bill_members, name="bill_members"),
     path("api/staff/v1/sections/<slug:name>/", sections.section_list, name="section"),
     path("api/staff/v1/sections/<slug:name>/action/", sections.section_action, name="section_action"),

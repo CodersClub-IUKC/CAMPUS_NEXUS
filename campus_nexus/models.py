@@ -1398,3 +1398,27 @@ class BillMembership(models.Model):
             self.paid_at = timezone.now()
         
         self.save(update_fields=['status', 'paid_at'])
+
+
+class RoleSwitch(models.Model):
+    """Something a staff role normally can do that a superuser has turned off.
+
+    Only what is off is stored, so an empty table means every role has its usual access.
+    """
+
+    ACTIONS = [("view", "See"), ("add", "Add"), ("change", "Change"), ("delete", "Delete")]
+    ROLES = [("dean", "Dean"), ("guild", "Guild"), ("association_admin", "Association Admin")]
+
+    role = models.CharField(max_length=32, choices=ROLES)
+    section = models.CharField(max_length=100)
+    action = models.CharField(max_length=10, choices=ACTIONS)
+    turned_off_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="+")
+    turned_off_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["role", "section", "action"], name="unique_role_switch"),
+        ]
+
+    def __str__(self):
+        return f"{self.get_role_display()}: {self.get_action_display()} {self.section}"

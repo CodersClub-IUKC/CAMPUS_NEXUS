@@ -7,6 +7,7 @@ finance totals but no individual payments, and the Guild gets no finance at all.
 from decimal import Decimal
 
 from dateutil.relativedelta import relativedelta
+from django.contrib import admin
 from django.db.models import Count, DecimalField, ExpressionWrapper, F, Min, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
@@ -26,6 +27,8 @@ from campus_nexus.models import (
     MembershipApplication,
     Payment,
 )
+
+from campus_nexus.services.role_switches import MONEY as MONEY_PAGE, is_on
 
 from .workspace import ROLE_ASSOCIATION, ROLE_DEAN, ROLE_GUILD, ROLE_SUPERUSER, get_association, section_url
 
@@ -86,6 +89,10 @@ def _campus_money():
         Payment.objects.filter(status="recorded"),
         Expense.objects.filter(status="recorded"),
     )
+
+
+def _may_see(request, model):
+    return admin.site._registry[model].has_view_permission(request)
 
 
 def _associations():
@@ -202,6 +209,9 @@ ACTIVITY = {
     "MEMBERSHIP_APPLICATION_REJECTED": "turned down an application",
     "MEMBERSHIP_APPLICATION_CANCELLED": "cancelled an application",
     "EVENT_REGISTRATION_CREATED": "registered for an event",
+    "ROLE_SWITCH_ON": "turned a permission on",
+    "ROLE_SWITCH_OFF": "turned a permission off",
+    "ROLE_SWITCH_RESET": "put a role back to its usual access",
     "EVENT_REGISTRATION_CANCELLED": "cancelled an event registration",
 }
 
@@ -284,25 +294,35 @@ def dean(request):
         .values_list("name", "total")
     ]
     members = Member.objects.count()
+    with_money = is_on(request, MONEY_PAGE)
+    associations = _associations()
+    if not with_money:
+        associations = [{**row, "billed": 0, "owed": 0, "rate": None} for row in associations]
     return {
-        "money": _campus_money(),
-        "associations": _associations(),
+        "money": _campus_money() if with_money else None,
+        "associations": associations,
         "members": members,
         "faculties": faculties,
         "without_faculty": members - sum(row["members"] for row in faculties),
-        "events": _events(Event.objects.all(), 4),
+        "events": _events(Event.objects.all(), 4) if _may_see(request, Event) else [],
     }
 
 
 def guild(request):
-    cabinet = GuildCabinet.objects.filter(is_active=True).order_by("-created_at").first()
+    cabinet = (
+        GuildCabinet.objects.filter(is_active=True).order_by("-created_at").first()
+        if _may_see(request, GuildCabinet)
+        else None
+    )
     executives = cabinet.executives.select_related("member").order_by("sort_order", "pk")[:4] if cabinet else []
     announcements = Announcement.objects.order_by("-created_at")
+    if not _may_see(request, Announcement):
+        announcements = announcements.none()
     drafts = announcements.filter(is_published=False)
     latest = list(drafts[:2])
     latest += list(announcements.filter(is_published=True)[: 4 - len(latest)])
     return {
-        "events": _events(Event.objects.all(), 6),
+        "events": _events(Event.objects.all(), 6) if _may_see(request, Event) else [],
         "draft_count": drafts.count(),
         "announcement_count": announcements.count(),
         "announcements": [
@@ -348,15 +368,17 @@ def association_admin(request):
     paid_up = sum(1 for left, _ in billed.values() if left <= 0)
     part_paid = sum(1 for left, seen in billed.values() if left > 0 and seen > 0)
 
-    owed = _still_owed(charges)
+    owed = _still_owed(charges) if _may_see(request, Charge) else charges.none()
+    latest = payments if _may_see(request, Payment) else payments.none()
+    with_money = is_on(request, MONEY_PAGE)
     return {
-        "money": _money(charges, payments, expenses),
+        "money": _money(charges, payments, expenses) if with_money else None,
         "members": Membership.objects.filter(association=association, status="active").count(),
         "billed_members": {"paid": paid_up, "part": part_paid, "unpaid": len(billed) - paid_up - part_paid},
-        "open_charges": open_charges(charges, limit=6),
+        "open_charges": open_charges(charges, limit=6) if _may_see(request, Charge) else [],
         "open_charge_count": owed.count(),
         "overdue_count": owed.filter(due_date__lt=timezone.localdate()).count(),
-        "months": _monthly_money(payments, expenses),
+        "months": _monthly_money(payments, expenses) if with_money else [],
         "payments": [
             {
                 "id": payment.pk,
@@ -365,9 +387,9 @@ def association_admin(request):
                 "method": payment.get_payment_method_display(),
                 "at": payment.paid_at.isoformat(),
             }
-            for payment in payments.select_related("membership__member").order_by("-paid_at", "-pk")[:5]
+            for payment in latest.select_related("membership__member").order_by("-paid_at", "-pk")[:5]
         ],
-        "events": _events(Event.objects.filter(association=association), 4),
+        "events": _events(Event.objects.filter(association=association), 4) if _may_see(request, Event) else [],
     }
 
 

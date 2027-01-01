@@ -1,7 +1,7 @@
 import { configureStore, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { createApi, fetchBaseQuery, type BaseQueryFn, type FetchArgs, type FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
 import type {
-  Choice, Dashboard, FieldErrors, Notice, OpenCharge, RecordPage, SearchGroup, SectionList, Session,
+  Attention, BillingReport, Choice, Dashboard, EventRow, FieldErrors, ImportCheck, ImportModule, Notice, OpenCharge, Permissions, RecordPage, SearchGroup, SectionList, Session,
 } from './types';
 
 /** Django's CSRF cookie, which changes at every sign-in, so read it each time. */
@@ -84,6 +84,42 @@ export const staffApi = createApi({
       query: ({ name, path, body }) => ({ url: `sections/${name}/${path}`, method: 'POST', body }),
       invalidatesTags: ['Dashboard', 'Section', 'Session'],
     }),
+    attention: build.query<Attention, void>({ query: () => 'attention/', providesTags: ['Section'] }),
+    calendar: build.query<{ can_add: boolean; events: EventRow[] }, { from: string; to: string }>({
+      query: (params) => ({ url: 'calendar/', params }), providesTags: ['Section'],
+    }),
+    billing: build.query<BillingReport, string>({
+      query: (association) => ({ url: 'billing/', params: association ? { association } : {} }), providesTags: ['Section'],
+    }),
+    sendReminders: build.mutation<{ messages: Notice[] }, 'overdue' | 'due_soon'>({
+      query: (scope) => { const body = new FormData(); body.append('scope', scope); return { url: 'reminders/', method: 'POST', body }; },
+    }),
+    reportProblem: build.mutation<unknown, FormData>({
+      query: (body) => ({ url: 'problem/', method: 'POST', body }), invalidatesTags: ['Section'],
+    }),
+    modules: build.query<{ groups: { label: string; modules: ImportModule[] }[] }, void>({ query: () => 'imports/' }),
+    checkImport: build.mutation<ImportCheck, { key: string; body: FormData }>({
+      query: ({ key, body }) => ({ url: `imports/${key}/`, method: 'POST', body }),
+    }),
+    confirmImport: build.mutation<{ created: number; updated: number; skipped: number }, string>({
+      query: (key) => ({ url: `imports/${key}/confirm/`, method: 'POST' }), invalidatesTags: ['Dashboard', 'Section', 'Session'],
+    }),
+    permissions: build.query<Permissions, void>({ query: () => 'permissions/' }),
+    setPermission: build.mutation<Permissions, { role: string; section?: string; action?: string; on?: '0' | '1'; reset?: '1' }>({
+      query: (change) => {
+        const body = new FormData();
+        Object.entries(change).forEach(([name, value]) => value !== undefined && body.append(name, value));
+        return { url: 'permissions/', method: 'POST', body };
+      },
+      // The reply is the whole new state, so the page shows what the server kept.
+      async onQueryStarted(_change, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(staffApi.util.updateQueryData('permissions', undefined, () => data));
+        } catch { /* The page says what went wrong. */ }
+      },
+      invalidatesTags: ['Dashboard', 'Section'],
+    }),
     billMembers: build.query<{ bill: string; amount: number; members: { id: number; name: string; number: string }[] }, string>({
       query: (id) => `sections/bill/${id}/members/`,
       keepUnusedDataFor: 0,
@@ -127,7 +163,9 @@ export const makeStore = () =>
 export type State = ReturnType<ReturnType<typeof makeStore>['getState']>;
 
 export const {
-  useSectionQuery, useRecordQuery, useChoicesQuery, useSaveRecordMutation, useRunActionMutation, useDeletionQuery, useBillMembersQuery,
+  useSectionQuery, useRecordQuery, useChoicesQuery, useSaveRecordMutation, useRunActionMutation, useDeletionQuery, useBillMembersQuery, useAttentionQuery, useCalendarQuery,
+  useBillingQuery, useSendRemindersMutation, useReportProblemMutation, useModulesQuery, useCheckImportMutation,
+  useConfirmImportMutation, usePermissionsQuery, useSetPermissionMutation,
   useSessionQuery, useDashboardQuery, useSearchQuery, useOpenChargesQuery, useRecordPaymentMutation,
   useAudiencesQuery, useDraftAnnouncementMutation,
 } = staffApi;

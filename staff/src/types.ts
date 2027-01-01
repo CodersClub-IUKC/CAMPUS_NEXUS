@@ -37,7 +37,8 @@ export interface SuperuserData {
   activity: { id: number; who: string; what: string; amount: string | null; where: string; at: string }[];
 }
 export interface DeanData {
-  money: Money;
+  /** Null when a superuser has switched off money totals for the role. */
+  money: Money | null;
   associations: AssociationRow[];
   members: number;
   faculties: { name: string; members: number }[];
@@ -55,7 +56,8 @@ export interface GuildData {
   associations: number;
 }
 export interface AssociationAdminData {
-  money: Money;
+  /** Null when a superuser has switched off money totals for the role. */
+  money: Money | null;
   members: number;
   billed_members: { paid: number; part: number; unpaid: number };
   open_charges: OpenCharge[];
@@ -115,4 +117,29 @@ export interface RecordPage {
   groups: { title: string; description: string; fields: Field[] }[];
   inlines: Inline[]; can_save: boolean; can_delete: boolean; tools: Action[];
   facts: { label: string; value: string }[]; classic_url: string; password_url: string | null;
+}
+
+/* Reports, imports, calendar and settings */
+export interface Attention { items: { count: number; text: string; icon: string; url: string }[] }
+export interface BillingReport {
+  association: { id: number; name: string } | null;
+  associations: { id: number; name: string }[];
+  bills: { id: number; title: string; association: string; members: number; due: number; collected: number; waived: number; left: number }[];
+  totals: { members: number; due: number; collected: number; waived: number; left: number };
+  owing: { id: number; member: string; bill: string; left: number }[];
+  owing_count: number; can_open: boolean;
+}
+export interface ImportModule {
+  key: string; label: string; importable: boolean; updateable: boolean;
+  export: { csv: string; xlsx: string }; template: { csv: string; xlsx: string };
+}
+export interface ImportCheck {
+  module: string; label: string; columns: string[]; hidden: number;
+  counts: { total: number; valid: number; invalid: number; duplicates: number; creates: number; updates: number };
+  rows: { row: number; status: 'CREATE' | 'UPDATE' | 'DUPLICATE' | 'INVALID'; error: string; values: string[] }[];
+}
+export type Ability = 'view' | 'add' | 'change' | 'delete';
+export interface Permissions {
+  roles: { key: string; label: string; people: number; off: number; sections: { key: string; label: string; switches: Partial<Record<Ability, boolean>> }[] }[];
+  changes: { id: number; who: string; kind: 'on' | 'off' | 'reset'; role: string; what: string; action: Ability | null; at: string }[];
 }

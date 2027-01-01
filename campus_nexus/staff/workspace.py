@@ -10,7 +10,9 @@ import re
 from functools import lru_cache
 
 from django.contrib import admin
-from django.urls import NoReverseMatch, reverse
+from django.urls import reverse
+
+from campus_nexus.services.role_switches import is_on
 
 HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 CSS_COLOR_RE = re.compile(r"--cnx-(primary|accent):\s*(#[0-9a-fA-F]{6})")
@@ -69,8 +71,8 @@ ITEMS = {
     "campus_nexus.BillMembership": ("Billed members", "list-checks"),
     "campus_nexus.BillableItem": ("Billable items", "tag"),
     "campus_nexus.AssociationPaymentInstruction": ("Payment instructions", "scroll-text"),
-    "campus_nexus.Event": ("Events", "calendar-days"),
-    "campus_nexus.EventRegistration": ("Event registrations", "ticket"),
+    "campus_nexus.Event": ("Events", "ticket"),
+    "campus_nexus.EventRegistration": ("Event registrations", "list-checks"),
     "campus_nexus.Announcement": ("Announcements", "megaphone"),
     "campus_nexus.Feedback": ("Feedback", "message-square"),
     "campus_nexus.Notification": ("Notifications", "bell"),
@@ -87,16 +89,18 @@ ITEMS = {
 }
 
 PAGES = {
-    "page.billing": ("Billing report", "chart-pie", "billing_dashboard", (ROLE_SUPERUSER, ROLE_ASSOCIATION)),
-    "page.import_export": ("Import and export", "file-down", "admin:import_export_centre", None),
-    "page.submit_feedback": ("Report a problem", "life-buoy", "admin:submit_feedback", None),
+    "page.billing": ("Billing report", "chart-pie", "billing", (ROLE_SUPERUSER, ROLE_ASSOCIATION)),
+    "page.import_export": ("Import and export", "file-down", "import-export", None),
+    "page.submit_feedback": ("Report a problem", "life-buoy", "report-a-problem", None),
+    "page.calendar": ("Calendar", "calendar-days", "calendar", None),
+    "page.settings": ("Settings", "settings", "settings", (ROLE_SUPERUSER,)),
 }
 
 _C = "campus_nexus."
 _PEOPLE = ("People", [_C + "Member", _C + "Membership", _C + "MembershipApplication"], [])
 _LIFE = (
     "Campus life",
-    [_C + "Event", _C + "Announcement", _C + "Feedback"],
+    ["page.calendar", _C + "Event", _C + "Announcement", _C + "Feedback"],
     [_C + "EventRegistration", _C + "Notification", _C + "MemberNotificationPreference"],
 )
 
@@ -117,7 +121,7 @@ NAVIGATION = {
         _LIFE,
         (
             "System",
-            ["auth.User", "page.import_export", _C + "AuditLog"],
+            ["page.settings", "auth.User", "page.import_export", _C + "AuditLog"],
             [
                 "auth.Group", _C + "Dean", _C + "Guild", "token_blacklist.OutstandingToken",
                 "token_blacklist.BlacklistedToken", "page.submit_feedback",
@@ -137,7 +141,7 @@ NAVIGATION = {
     ROLE_GUILD: [
         (
             "Guild office",
-            [_C + "GuildCabinet", _C + "GuildExecutive", _C + "Announcement", _C + "Event", _C + "Feedback"],
+            [_C + "GuildCabinet", _C + "GuildExecutive", _C + "Announcement", "page.calendar", _C + "Event", _C + "Feedback"],
             [_C + "EventRegistration"],
         ),
         ("Associations", [_C + "Association", _C + "Cabinet", _C + "Fee"], [_C + "CabinetMember"]),
@@ -216,13 +220,12 @@ def build_navigation(request):
             label, icon = ITEMS[key]
             url = f"{available[key][1]}{get_association(request.user).pk}"
         elif key in PAGES:
-            label, icon, url_name, roles = PAGES[key]
-            if roles and role not in roles:
+            label, icon, path, roles = PAGES[key]
+            if (roles and role not in roles) or not is_on(request, key):
                 return None
-            try:
-                url = reverse(url_name)
-            except NoReverseMatch:
+            if key == "page.calendar" and _C + "Event" not in available:
                 return None
+            url = f"{reverse('staff:app')}{path}"
         elif key in available:
             name, url = available[key]
             label, icon = ITEMS.get(key, (name, "circle"))

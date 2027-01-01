@@ -16,28 +16,28 @@ export function Dean({ session, data }: { session: Session; data: DeanData }) {
     <Shell session={session}>
       <div className="headline">
         <h1>
-          {money.rate === null ? 'No fees have been billed yet.' : `${money.rate}% of fees are in.`}{' '}
-          {most?.owed > 0 && <span>{most.name} has the most still to collect.</span>}
-          {money.rate === 100 && <span>Nobody owes anything.</span>}
+          {!money ? `${number(data.members)} members in ${plural(associations.length, 'association')}.` : money.rate === null ? 'No fees have been billed yet.' : `${money.rate}% of fees are in.`}{' '}
+          {money && most?.owed > 0 && <span>{most.name} has the most still to collect.</span>}
+          {money?.rate === 100 && <span>Nobody owes anything.</span>}
         </h1>
         <div className="headline-side">
           <span className="view-only"><Icon name="eye" />View only</span>
           {exports && <ButtonLink href={exports.url} icon="file-down" kind="solid">Export data</ButtonLink>}
         </div>
       </div>
-      <Section title="Where the money went, in UGX">
+      {money && <Section title="Where the money went, in UGX">
         {money.billed + money.collected + money.spent === 0
           ? <Empty>The money picture appears once associations start billing members.</Empty>
           : <MoneyFlow money={money} />}
-      </Section>
-      <Section
+      </Section>}
+      {money && <Section
         title="How much each association has collected" more={`All ${associations.length}`} href={list}
         note={phone ? 'Lowest first.' : 'Bigger circles have more members. Point at a circle to see its name.'}
       >
         {associations.some((row) => row.rate !== null)
           ? <CollectionSpread rows={associations} linkFor={(id) => list && `${list}${id}`} />
           : <Empty>Associations appear here once they have billed someone.</Empty>}
-      </Section>
+      </Section>}
       <div className="columns wide-left">
         <Section title={`${number(data.members)} members, by faculty`} more="All members" href={links['campus_nexus.Member']}>
           {data.faculties.length ? <FacultyStrip rows={data.faculties} /> : <Empty>No members have a faculty yet.</Empty>}

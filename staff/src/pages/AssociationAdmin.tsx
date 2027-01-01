@@ -84,11 +84,15 @@ export function AssociationAdmin({ session, data }: { session: Session; data: As
       <div className="lead tight">
         <div>
           <p className="hello">{greeting()}, {session.user.first_name}</p>
-          <h1 className="money-title">
-            UGX {short(money.collected)} in.
-            {money.owed > 0 && <span>{short(money.owed)} to go.</span>}
-            {total > 0 && money.owed === 0 && <span>All paid up.</span>}
-          </h1>
+          {money
+            ? (
+              <h1 className="money-title">
+                UGX {short(money.collected)} in.
+                {money.owed > 0 && <span>{short(money.owed)} to go.</span>}
+                {total > 0 && money.owed === 0 && <span>All paid up.</span>}
+              </h1>
+            )
+            : <h1 className="money-title">{plural(data.members, 'active member')}.</h1>}
           <p>{total === 0 ? 'Nobody has been billed yet.' : owing === 0 ? `All ${number(total)} billed members have paid.` : `${number(owing)} of ${plural(total, 'billed member')} still ${owing === 1 ? 'owes' : 'owe'} something.`}</p>
         </div>
         <div className="buttons">
@@ -116,7 +120,7 @@ export function AssociationAdmin({ session, data }: { session: Session; data: As
     <Shell session={session} hero={hero}>
       <div className="columns wide-right">
         {canAdd.Payment && <PaymentForm picked={picked} onPick={setPicked} />}
-        <Section
+        {links['campus_nexus.Charge'] && <Section
           title="Who to follow up" more={`All ${number(data.open_charge_count)}`} href={links['campus_nexus.Charge']}
           note={data.overdue_count > 0 ? `${plural(data.overdue_count, 'charge is', 'charges are')} overdue.` : undefined}
         >
@@ -141,28 +145,28 @@ export function AssociationAdmin({ session, data }: { session: Session; data: As
                 </table>
               </div>
             )}
-        </Section>
+        </Section>}
       </div>
       <div className="columns three">
-        <Section
+        {money && <Section
           title={money.in_hand >= 0 ? `UGX ${short(money.in_hand)} in hand` : `UGX ${short(-money.in_hand)} overspent`}
           note={<>Last six months, UGX. <strong className="in-word">Money in</strong> above, <strong>money out</strong> below.</>}
         >
           <MonthlyMoney months={data.months} />
-        </Section>
-        <Section title="Latest payments" more="View all" href={links['campus_nexus.Payment']}>
+        </Section>}
+        {links['campus_nexus.Payment'] && <Section title="Latest payments" more="View all" href={links['campus_nexus.Payment']}>
           {data.payments.length === 0 && <Empty>Payments you record show up here.</Empty>}
           <ul className="rows receipts">
             {data.payments.map((payment) => (
               <li key={payment.id}><div><strong>{payment.member}</strong><small>{day(payment.at)}, {payment.method.toLowerCase()}</small></div><b>{number(payment.amount)}</b></li>
             ))}
           </ul>
-        </Section>
-        <Section title="Coming up" more="All events" href={links['campus_nexus.Event']}>
+        </Section>}
+        {links['campus_nexus.Event'] && <Section title="Coming up" more="All events" href={links['campus_nexus.Event']}>
           {data.events.length
             ? <EventDates events={data.events} showAssociation={false} />
             : <Empty href={canAdd.Event && links['campus_nexus.Event'] ? `${links['campus_nexus.Event']}new` : undefined} action="Add an event">No events planned yet.</Empty>}
-        </Section>
+        </Section>}
       </div>
     </Shell>
   );

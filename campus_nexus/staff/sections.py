@@ -20,7 +20,7 @@ from django.contrib.admin.utils import label_for_field, lookup_field
 from django.contrib.admin.widgets import RelatedFieldWidgetWrapper
 from django.contrib.auth.forms import ReadOnlyPasswordHashField
 from django.contrib.messages import constants as levels
-from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.core.files.base import File
 from django.db import models
 from django.http import Http404, HttpResponse, JsonResponse
@@ -76,6 +76,10 @@ def staff_api(view):
             # Times travel as UTC; the browser shows them in the reader's own time.
             with timezone.override(datetime.timezone.utc):
                 return view(request, *args, **kwargs)
+        except ValidationError as error:
+            # Some rules are only checked while saving. The save has already been rolled back.
+            errors = error.message_dict if hasattr(error, "error_dict") else {"": error.messages}
+            return JsonResponse({"errors": {"" if k == "__all__" else k: v for k, v in errors.items()}, "detail": " ".join(error.messages)}, status=400)
         except PermissionDenied as error:
             return JsonResponse({"detail": str(error) or "Your role can't do this."}, status=403)
         except Http404:
@@ -126,8 +130,18 @@ def describe(request, section):
 # Values
 # ---------------------------------------------------------------------
 IMAGE = re.compile(r'<img[^>]+src="([^"]+)"')
-MONEY = re.compile(r"amount|balance|paid_col|_fee$|fees_collected")
+MONEY = re.compile(r"amount|balance|^paid$|paid_total|paid_col|_fee$|fees_collected")
 STATUS_FIELDS = {"status", "payment_status", "eligibility_status", "portal_account_status"}
+
+
+NUMBER = re.compile(r"^-?\d+(\.\d+)?$")
+
+
+def tidy_label(text):
+    """Labels come as "Portal Account Status" or "national id number". Show both as a sentence would."""
+    words = str(text).strip().split(" ")
+    words = [words[0][:1].upper() + words[0][1:]] + [w.lower() if w.istitle() else w for w in words[1:]]
+    return " ".join("ID" if word == "id" else word for word in words)
 
 
 def cell(value, field=None, name=""):
@@ -164,7 +178,11 @@ def cell(value, field=None, name=""):
         text = strip_tags(text).strip()
     if text in ("—", "-", ""):
         return {"type": "empty", "value": None}
-    return {"type": "status" if name in STATUS_FIELDS else "text", "value": text}
+    if MONEY.search(name) and NUMBER.match(text):
+        return {"type": "money", "value": float(text)}
+    if name in STATUS_FIELDS:
+        return {"type": "status", "value": text.replace("_", " ").capitalize() if "_" in text else text}
+    return {"type": "text", "value": text}
 
 
 def read(name, obj, section):
@@ -250,7 +268,7 @@ def section_list(request, name):
         columns.append(
             {
                 "name": str(column),
-                "label": label[:1].upper() + label[1:] if label != "__str__" else "Name",
+                "label": tidy_label(label) if label != "__str__" else "Name",
                 "sort": index if changelist.get_ordering_field(column) else None,
             }
         )
@@ -353,7 +371,7 @@ def describe_field(bound, with_choices=True):
     value = bound.value()
     described = {
         "name": bound.html_name,
-        "label": str(bound.label or "").strip()[:1].upper() + str(bound.label or "").strip()[1:],
+        "label": tidy_label(bound.label or ""),
         "help": strip_tags(str(field.help_text or "")),
         "required": bool(field.required),
         "disabled": bool(field.disabled),
@@ -426,7 +444,7 @@ def describe_fieldsets(fieldsets, section, obj, with_choices=True):
                         # A new record has nothing to show yet, except defaults set by the form.
                         continue
                     label = str(item.field["label"])
-                    fields.append({"kind": "readonly", "name": plain, "label": label[:1].upper() + label[1:], "cell": shown})
+                    fields.append({"kind": "readonly", "name": plain, "label": tidy_label(label), "cell": shown})
                 else:
                     fields.append(describe_field(item.field, with_choices))
         if fields:
@@ -584,6 +602,19 @@ def record_tool(request, name, pk, tool):
     return JsonResponse({"messages": request._messages})
 
 
+def _split_payment(groups):
+    """A payment is for a fee, or for something one-off. Keep the one-off details apart, so nobody fills in both."""
+    one_off = ("purpose", "title", "amount_due", "due_date")
+    fields = _flat(groups)
+    apart = [field for field in fields if field["name"] in one_off]
+    if len(apart) < len(one_off):
+        return groups
+    return [
+        {"title": "", "description": "", "fields": [field for field in fields if field["name"] not in one_off]},
+        {"title": "Not for a listed fee?", "description": "Say what the payment is for and how much is due.", "fields": apart},
+    ]
+
+
 @require_http_methods(["GET", "POST"])
 @staff_api
 def section_form(request, name, pk=None):
@@ -612,6 +643,8 @@ def section_form(request, name, pk=None):
     # An inline can be edited by someone who can only view the record itself.
     inlines = [describe_inline(request, inline) for inline in context["inline_admin_formsets"]]
     groups = describe_fieldsets(context["adminform"], section, obj)
+    if name == "payment":
+        groups = _split_payment(groups)
     editable = any(field["kind"] not in ("readonly", "hidden") for field in _flat(groups)) or any(
         inline["can_add"] or inline["can_delete"] for inline in inlines
     )
@@ -634,7 +667,7 @@ def section_form(request, name, pk=None):
             "can_save": bool(editable and (context["has_change_permission"] if obj else context["has_add_permission"])),
             "can_delete": bool(obj and section.has_delete_permission(request, obj)),
             "tools": record_tools(request, section, obj) if obj else [],
-            "facts": [{"label": card["label"], "value": str(card["value"])} for card in context.get("stats_cards") or []],
+            "facts": [{"label": tidy_label(card["label"]), "value": str(card["value"])} for card in context.get("stats_cards") or []],
             "classic_url": reverse(f"admin:{options.app_label}_{options.model_name}_change", args=[obj.pk])
             if obj
             else reverse(f"admin:{options.app_label}_{options.model_name}_add"),

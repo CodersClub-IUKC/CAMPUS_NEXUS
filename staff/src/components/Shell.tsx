@@ -1,9 +1,10 @@
 import { Autocomplete, Drawer, Menu, MenuItem } from '@mui/material';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { csrfToken, useSearchQuery } from '../api';
+import { csrfToken, useAttentionQuery, useSearchQuery } from '../api';
 import mark from '../assets/nexus-mark.png';
 import type { NavItem, Session } from '../types';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { number } from '../format';
 import { Go, inApp } from './Go';
 import { Icon } from './Icon';
 import { initials } from './ui';
@@ -99,6 +100,34 @@ function SearchBox() {
   );
 }
 
+/** Work waiting for this person. An item goes away once it is done. */
+function Bell() {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const { data } = useAttentionQuery(undefined, { pollingInterval: 180_000, skipPollingIfUnfocused: true });
+  const items = data?.items ?? [];
+  return (
+    <>
+      <button
+        type="button" className="bell" aria-haspopup="menu" aria-expanded={Boolean(anchor)} onClick={(event) => setAnchor(event.currentTarget)}
+        aria-label={items.length ? `Notifications, ${items.length} waiting` : 'Notifications'}
+      >
+        <Icon name="bell" />{items.length > 0 && <b aria-hidden="true">{items.length}</b>}
+      </button>
+      <Menu
+        anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)} slotProps={{ paper: { className: 'bell-menu' } }}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      >
+        {items.length === 0 && <MenuItem disabled>Nothing is waiting for you.</MenuItem>}
+        {items.map((item) => (
+          <MenuItem key={item.url} component={Go} href={item.url} onClick={() => setAnchor(null)}>
+            <Icon name={item.icon} /><span><strong>{number(item.count)}</strong> {item.text}</span>
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
+  );
+}
+
 function AccountMenu({ session }: { session: Session }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const logout = useRef<HTMLFormElement>(null);
@@ -131,7 +160,7 @@ export function Shell({ session, hero, children }: { session: Session; hero?: Re
   const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
   useEffect(() => { setMenuOpen(false); window.scrollTo({ top: 0 }); }, [pathname]);
-  const bar = <header className="bar"><SearchBox /><AccountMenu session={session} /></header>;
+  const bar = <header className="bar"><SearchBox /><Bell /><AccountMenu session={session} /></header>;
   return (
     <div className="shell">
       <a className="skip" href="#main">Skip to content</a>

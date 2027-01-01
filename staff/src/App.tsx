@@ -7,6 +7,11 @@ import { Shell } from './components/Shell';
 import { AssociationAdmin } from './pages/AssociationAdmin';
 import { Dean } from './pages/Dean';
 import { Guild } from './pages/Guild';
+import { Billing } from './pages/Billing';
+import { Calendar } from './pages/Calendar';
+import { ImportExport } from './pages/ImportExport';
+import { ReportProblem } from './pages/ReportProblem';
+import { Settings } from './pages/Settings';
 import { BillMembers } from './pages/BillMembers';
 import { RecordPage } from './pages/RecordPage';
 import { SectionPage } from './pages/SectionPage';
@@ -55,6 +60,11 @@ export function App() {
       {session && (
         <Routes>
           <Route index element={<DashboardPage session={session} />} />
+          <Route path="calendar" element={<Calendar session={session} />} />
+          <Route path="billing" element={<Billing session={session} />} />
+          <Route path="import-export" element={<ImportExport session={session} />} />
+          <Route path="report-a-problem" element={<ReportProblem session={session} />} />
+          <Route path="settings" element={<Settings session={session} />} />
           <Route path="bill/:id/attach" element={<BillMembers session={session} />} />
           <Route path=":section" element={<SectionPage session={session} />} />
           <Route path=":section/:id" element={<RecordPage session={session} />} />

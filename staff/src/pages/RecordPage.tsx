@@ -127,7 +127,7 @@ function RecordForm({ page, id }: { page: Page; id: string }) {
     const found = Object.fromEntries(Object.entries(saveErrors(result.error)).map(([key, messages]) => [sentAs[key] ?? key, messages]));
     setErrors(found);
     requestAnimationFrame(() => {
-      const first = document.querySelector<HTMLElement>('.record [aria-invalid="true"], .record .form-error');
+      const first = document.querySelector<HTMLElement>('.record-page [aria-invalid="true"], .record-page .form-error');
       (first ?? top.current)?.scrollIntoView({ block: 'center' });
       first?.focus?.();
     });
@@ -150,7 +150,7 @@ function RecordForm({ page, id }: { page: Page; id: string }) {
   const general = Object.entries(errors).filter(([key]) => !inlineNames.has(key) && !(shownNames.has(key) && isShown(name, key, values)))
     .flatMap(([key, messages]) => messages.map((message) => (key ? `${sentence(key.replace(/_/g, ' '))}: ${message}` : message)));
   return (
-    <form className="record" onSubmit={submit} noValidate>
+    <form className="record-page" onSubmit={submit} noValidate>
       <div className="page-head" ref={top}>
         <div className="record-title">
           {page.picture && <img className="picture" src={page.picture} alt="" />}
@@ -174,7 +174,7 @@ function RecordForm({ page, id }: { page: Page; id: string }) {
           </div>
         )}
       </div>
-      {page.facts.length > 0 && <dl className="stats">{page.facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}
+      {page.facts.length > 0 && <dl className="stats">{page.facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{/^\d+$/.test(fact.value) ? number(Number(fact.value)) : fact.value}</dd></div>)}</dl>}
       {general.length > 0 && <div className="form-problem" role="alert">{general.map((message) => <p key={message}>{message}</p>)}</div>}
       {page.groups.map((group, index) => {
         const fields = group.fields.filter((field) => isShown(name, field.name, values) && !(field.cell?.type === 'image' && page.picture));

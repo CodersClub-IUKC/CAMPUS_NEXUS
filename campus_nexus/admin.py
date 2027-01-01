@@ -1993,7 +1993,7 @@ class ChargeAdmin(CheckUserIdentityMixin, admin.ModelAdmin):
         Changelist buttons hit this endpoint.
         scope can be: due_soon | overdue
         """
-        if not (request.user.is_superuser or self.is_association_admin(request)):
+        if not (request.user.is_superuser or (self.is_association_admin(request) and self.has_view_permission(request))):
             self.message_user(request, "You are not allowed to perform this action.", level=messages.ERROR)
             return redirect("..")
 
@@ -3452,3 +3452,11 @@ class BillMembershipAdmin(CheckUserIdentityMixin, admin.ModelAdmin):
             )
         ]
         return custom_urls + urls
+
+
+# ---------------------------------------------------------------------
+# Role switches (must stay last, so every admin class above is covered)
+# ---------------------------------------------------------------------
+from .services.role_switches import enforce as enforce_role_switches
+
+enforce_role_switches()
