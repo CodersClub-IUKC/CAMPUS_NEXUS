@@ -13,7 +13,9 @@ NEW = "Mango-tree-42"
 
 class SignInTests(StaffAppTestCase):
     def setUp(self):
+        # Counted tries live in the cache, which outlasts a test.
         cache.clear()
+        self.addCleanup(cache.clear)
 
     def sign_in_with(self, username, password="pw", client=None):
         return (client or self.client).post(reverse("staff:sign_in"), {"username": username, "password": password})
@@ -54,7 +56,9 @@ class SignInTests(StaffAppTestCase):
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", MEMBER_PORTAL_ORIGIN="https://portal.test")
 class PasswordTests(StaffAppTestCase):
     def setUp(self):
+        # Counted tries live in the cache, which outlasts a test.
         cache.clear()
+        self.addCleanup(cache.clear)
         User.objects.filter(username="dean").update(email="dean@example.test")
         User.objects.filter(username="student").update(email="student@example.test")
 
