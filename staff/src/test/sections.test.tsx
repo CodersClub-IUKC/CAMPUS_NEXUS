@@ -9,7 +9,7 @@ import { blankRow, formBody, isShown, startingRows, startingValues } from '../fo
 import type { Field, Inline, RecordPage } from '../types';
 
 const field = (name: string, value: Field['value'] = '', more: Partial<Field> = {}): Field => ({ name, label: name, kind: 'text', value, ...more });
-const section = { name: 'event', title: 'Events', one: 'event', can_add: true, classic_url: '/admin/' };
+const section = { name: 'event', title: 'Events', one: 'event', can_add: true };
 const inline: Inline = {
   prefix: 'fees', title: 'Fees', one: 'fee', section: 'fee', initial: 1, max: null, can_add: true, can_delete: true,
   rows: [{ id: 7, name: 'Old fee', fields: [field('fees-0-amount', '500.00', { kind: 'number' })], hidden: [{ name: 'fees-0-id', value: '7' }] }],
@@ -17,7 +17,7 @@ const inline: Inline = {
 };
 const page = (fields: Field[], inlines: Inline[] = []): RecordPage => ({
   section, id: 3, name: 'Moot court', picture: null, groups: [{ title: '', description: '', fields }], inlines,
-  can_save: true, can_delete: true, tools: [], facts: [], classic_url: '/admin/', password_url: null,
+  can_save: true, can_delete: true, tools: [], facts: [], password_url: null,
 });
 
 describe('what a form sends', () => {
@@ -45,9 +45,9 @@ describe('what a form sends', () => {
 });
 
 const session = {
-  user: { name: 'New Person', first_name: 'New' }, role: 'superuser', role_label: 'Superuser', association: null,
+  user: { id: 5, name: 'New Person', first_name: 'New' }, role: 'superuser', role_label: 'Superuser', association: null,
   theme: { frame: '#070b3a', accent: '#1b55e2', 'accent-strong': '#1443b8' }, navigation: [], links: {}, can_add: {},
-  classic_admin: '/admin/', password_change: '/x', logout: '/y',
+  classic_admin: null,
 };
 let posts: { path: string; body: FormData }[];
 function serve(routes: Record<string, unknown>) {

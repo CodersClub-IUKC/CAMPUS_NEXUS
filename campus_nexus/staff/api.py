@@ -1,8 +1,7 @@
 """
 JSON for the staff app.
 
-Staff sign in through Django admin, so these views use the admin session and CSRF
-protection. Every write goes through the matching ModelAdmin, which keeps role
+These views use Django's own session and CSRF protection. Every write goes through the matching ModelAdmin, which keeps role
 rules, validation, emails and audit entries in one place.
 """
 from django.contrib import admin
@@ -69,6 +68,7 @@ class SessionView(StaffView):
         return Response(
             {
                 "user": {
+                    "id": user.pk,
                     "name": user.get_full_name() or user.get_username(),
                     "first_name": user.first_name or user.get_username(),
                 },
@@ -86,9 +86,7 @@ class SessionView(StaffView):
                     model.__name__: _can_add(request, model)
                     for model in (Announcement, Event, Expense, Membership, Payment)
                 },
-                "classic_admin": reverse("admin:index"),
-                "password_change": reverse("admin:password_change"),
-                "logout": reverse("admin:logout"),
+                "classic_admin": reverse("admin:index") if user.is_superuser else None,
             }
         )
 

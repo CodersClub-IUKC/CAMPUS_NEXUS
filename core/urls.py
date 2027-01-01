@@ -17,18 +17,16 @@ Including another URLconf
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import path, include
-from django.urls import reverse_lazy
 from django.conf import settings
 from django.conf.urls.static import static
 from core.settings import common
 from django.views.generic import RedirectView
 from core import views as core_views
 
-from campus_nexus.forms import StaffPasswordResetForm
 from campus_nexus import admin_views as campus_admin_views
 
 urlpatterns = [
-    path("", RedirectView.as_view(pattern_name="admin:index", permanent=False), name="home"),
+    path("", RedirectView.as_view(pattern_name="staff:app", permanent=False), name="home"),
     path("manifest.webmanifest", core_views.webmanifest, name="webmanifest"),
     path("service-worker.js", core_views.service_worker, name="service_worker"),
     path("offline/", core_views.offline, name="offline"),
@@ -38,39 +36,14 @@ urlpatterns = [
         RedirectView.as_view(url="/static/img/favicon.ico", permanent=True),
         name="favicon",
     ),
-    path(
-        "admin/password_reset/",
-        auth_views.PasswordResetView.as_view(
-            form_class=StaffPasswordResetForm,
-            template_name="registration/password_reset_form.html",
-            email_template_name="registration/password_reset_email.html",
-            subject_template_name="registration/password_reset_subject.txt",
-            success_url=reverse_lazy("password_reset_done"),
-        ),
-        name="admin_password_reset",
-    ),
-    path(
-        "admin/password_reset/done/",
-        auth_views.PasswordResetDoneView.as_view(
-            template_name="registration/password_reset_done.html",
-        ),
-        name="password_reset_done",
-    ),
+    # Passwords are handled in the staff app. These addresses are in emails and bookmarks.
+    path("admin/password_reset/", RedirectView.as_view(url="/staff/forgot-password"), name="admin_password_reset"),
     path(
         "reset/<uidb64>/<token>/",
-        auth_views.PasswordResetConfirmView.as_view(
-            template_name="registration/password_reset_confirm.html",
-            success_url=reverse_lazy("password_reset_complete"),
-        ),
+        RedirectView.as_view(url="/staff/reset-password/%(uidb64)s/%(token)s"),
         name="password_reset_confirm",
     ),
-    path(
-        "reset/done/",
-        auth_views.PasswordResetCompleteView.as_view(
-            template_name="registration/password_reset_complete.html",
-        ),
-        name="password_reset_complete",
-    ),
+    path("admin/logout/", auth_views.LogoutView.as_view(next_page="staff:app")),
     path('admin/campus_nexus/billing-dashboard/', campus_admin_views.billing_dashboard, name='billing_dashboard'),
     path('admin/', admin.site.urls),
     path("", include("campus_nexus.staff.urls")),

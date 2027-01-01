@@ -122,7 +122,6 @@ def describe(request, section):
         "title": item_label(request, section.model),
         "one": str(options.verbose_name).lower(),
         "can_add": bool(section.has_add_permission(request)),
-        "classic_url": reverse(f"admin:{options.app_label}_{options.model_name}_changelist"),
     }
 
 
@@ -668,9 +667,6 @@ def section_form(request, name, pk=None):
             "can_delete": bool(obj and section.has_delete_permission(request, obj)),
             "tools": record_tools(request, section, obj) if obj else [],
             "facts": [{"label": tidy_label(card["label"]), "value": str(card["value"])} for card in context.get("stats_cards") or []],
-            "classic_url": reverse(f"admin:{options.app_label}_{options.model_name}_change", args=[obj.pk])
-            if obj
-            else reverse(f"admin:{options.app_label}_{options.model_name}_add"),
             "password_url": reverse("admin:auth_user_password_change", args=[obj.pk])
             if obj and options.label == "auth.User" and section.has_change_permission(request, obj)
             else None,

@@ -18,13 +18,30 @@ const query = fetchBaseQuery({
   },
 });
 
-/** When the session has ended, sign in again and come back to the same page. */
+let waiting: (() => void)[] = [];
+
+/** Runs again everything that was held while the person was signed out. */
+export function signedInAgain() {
+  const held = waiting;
+  waiting = [];
+  held.forEach((go) => go());
+}
+
+/** A sign-in that ends mid-work holds each request until the person is back, so nothing they typed is lost. */
 const signedInQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (args, api, extra) => {
   const result = await query(args, api, extra);
-  if (result.error?.status === 401) {
-    window.location.assign(`/admin/login/?next=${encodeURIComponent(window.location.pathname)}`);
-  }
-  return result;
+  const working = Boolean(staffApi.endpoints.session.select()(api.getState() as never).data);
+  const own = ['signIn', 'signOut'].includes(api.endpoint);
+  if (result.error?.status !== 401 || !working || own) return result;
+  api.dispatch(setSignedOut(true));
+  await new Promise<void>((go) => { waiting.push(go); });
+  return query(args, api, extra);
+};
+
+const form = (values: Record<string, string>) => {
+  const body = new FormData();
+  Object.entries(values).forEach(([name, value]) => body.append(name, value));
+  return body;
 };
 
 export const staffApi = createApi({
@@ -33,6 +50,20 @@ export const staffApi = createApi({
   tagTypes: ['Dashboard', 'Session', 'Section'],
   endpoints: (build) => ({
     session: build.query<Session, void>({ query: () => 'session/', providesTags: ['Session'] }),
+    signIn: build.mutation<{ id: number }, { username: string; password: string }>({
+      query: (values) => ({ url: 'sign-in/', method: 'POST', body: form(values) }),
+    }),
+    signOut: build.mutation<unknown, void>({ query: () => ({ url: 'sign-out/', method: 'POST' }) }),
+    changePassword: build.mutation<unknown, { old_password: string; new_password1: string; new_password2: string }>({
+      query: (values) => ({ url: 'password/', method: 'POST', body: form(values) }),
+    }),
+    forgotPassword: build.mutation<unknown, string>({
+      query: (email) => ({ url: 'password/forgot/', method: 'POST', body: form({ email }) }),
+    }),
+    resetLink: build.query<{ username: string }, string>({ query: (link) => `password/reset/${link}/` }),
+    resetPassword: build.mutation<{ sign_in: string }, { link: string; new_password1: string; new_password2: string }>({
+      query: ({ link, ...values }) => ({ url: `password/reset/${link}/`, method: 'POST', body: form(values) }),
+    }),
     dashboard: build.query<Dashboard, void>({ query: () => 'dashboard/', providesTags: ['Dashboard'] }),
     search: build.query<{ query: string; groups: SearchGroup[] }, string>({
       query: (q) => ({ url: 'search/', params: { q } }),
@@ -131,6 +162,11 @@ export const staffApi = createApi({
   }),
 });
 
+const signedOut = createSlice({
+  name: 'signedOut', initialState: false, reducers: { setSignedOut: (_state, { payload }: PayloadAction<boolean>) => payload },
+});
+export const { setSignedOut } = signedOut.actions;
+
 const notices = createSlice({
   name: 'notices',
   initialState: [] as (Notice & { id: number })[],
@@ -156,7 +192,7 @@ export function saveErrors(error: unknown): FieldErrors {
 
 export const makeStore = () =>
   configureStore({
-    reducer: { [staffApi.reducerPath]: staffApi.reducer, notices: notices.reducer },
+    reducer: { [staffApi.reducerPath]: staffApi.reducer, notices: notices.reducer, signedOut: signedOut.reducer },
     middleware: (getDefault) => getDefault().concat(staffApi.middleware),
   });
 
@@ -166,6 +202,7 @@ export const {
   useSectionQuery, useRecordQuery, useChoicesQuery, useSaveRecordMutation, useRunActionMutation, useDeletionQuery, useBillMembersQuery, useAttentionQuery, useCalendarQuery,
   useBillingQuery, useSendRemindersMutation, useReportProblemMutation, useModulesQuery, useCheckImportMutation,
   useConfirmImportMutation, usePermissionsQuery, useSetPermissionMutation,
+  useSignInMutation, useSignOutMutation, useChangePasswordMutation, useForgotPasswordMutation, useResetLinkQuery, useResetPasswordMutation,
   useSessionQuery, useDashboardQuery, useSearchQuery, useOpenChargesQuery, useRecordPaymentMutation,
   useAudiencesQuery, useDraftAnnouncementMutation,
 } = staffApi;

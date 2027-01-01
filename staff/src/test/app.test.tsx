@@ -25,9 +25,9 @@ function serve(routes: Record<string, [number, unknown]>) {
   return calls;
 }
 const session = {
-  user: { name: 'New Person', first_name: 'New' }, role: null, role_label: 'Staff', association: null,
+  user: { id: 5, name: 'New Person', first_name: 'New' }, role: null, role_label: 'Staff', association: null,
   theme: { frame: '#070b3a', accent: '#1b55e2', 'accent-strong': '#1443b8' }, navigation: [], links: {}, can_add: {},
-  classic_admin: '/admin/', password_change: '/x', logout: '/y',
+  classic_admin: null,
 };
 const show = (ui: React.ReactNode, at = '/') =>
   render(<Provider store={makeStore()}><RouterProvider router={createMemoryRouter([{ path: '*', element: ui }], { initialEntries: [at] })} /></Provider>);

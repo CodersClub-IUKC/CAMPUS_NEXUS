@@ -73,10 +73,8 @@ class StaffAppTestCase(TestCase):
 
 
 class AccessTests(StaffAppTestCase):
-    def test_signed_out_people_are_sent_to_sign_in(self):
-        self.assertRedirects(
-            self.client.get("/staff/"), "/admin/login/?next=/staff/", fetch_redirect_response=False
-        )
+    def test_signed_out_people_get_the_app_but_no_data(self):
+        self.assertEqual(self.client.get("/staff/").status_code, 200)
         self.assertEqual(self.client.get(reverse("staff:session")).status_code, 401)
 
     def test_students_cannot_read_staff_data(self):

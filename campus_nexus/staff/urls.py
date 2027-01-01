@@ -1,10 +1,15 @@
 from django.urls import path, re_path
 
-from . import api, app, pages, sections
+from . import accounts, api, app, pages, sections
 
 app_name = "staff"
 
 urlpatterns = [
+    path("api/staff/v1/sign-in/", accounts.sign_in, name="sign_in"),
+    path("api/staff/v1/sign-out/", accounts.sign_out, name="sign_out"),
+    path("api/staff/v1/password/", accounts.change_password, name="change_password"),
+    path("api/staff/v1/password/forgot/", accounts.ForgotPasswordView.as_view(), name="forgot_password"),
+    path("api/staff/v1/password/reset/<str:uid>/<str:token>/", accounts.ResetPasswordView.as_view(), name="reset_password"),
     path("api/staff/v1/session/", api.SessionView.as_view(), name="session"),
     path("api/staff/v1/dashboard/", api.DashboardView.as_view(), name="dashboard"),
     path("api/staff/v1/search/", api.SearchView.as_view(), name="search"),
@@ -19,6 +24,8 @@ urlpatterns = [
     path("api/staff/v1/imports/", pages.modules, name="modules"),
     path("api/staff/v1/imports/<slug:key>/", pages.import_file, name="import_file"),
     path("api/staff/v1/imports/<slug:key>/confirm/", pages.confirm_import, name="confirm_import"),
+    path("api/staff/v1/imports/<slug:key>/file/<slug:kind>/", pages.download_rows, name="download_rows"),
+    path("api/staff/v1/imports/<slug:key>/template/<slug:kind>/", pages.download_template, name="download_template"),
     path("api/staff/v1/permissions/", pages.permissions, name="permissions"),
     path("api/staff/v1/sections/bill/<int:pk>/members/", sections.bill_members, name="bill_members"),
     path("api/staff/v1/sections/<slug:name>/", sections.section_list, name="section"),

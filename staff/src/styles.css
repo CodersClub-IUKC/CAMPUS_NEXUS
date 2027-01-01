@@ -445,3 +445,32 @@ button.more { border: 0; background: none; padding: 8px 0; }
   .billing-total span { display: block; margin: 8px 0 0; }
   .role-tabs button { flex: 1 1 100px; padding-inline: 16px; }
 }
+
+/* Signing in */
+.door { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); min-height: 100vh; }
+.door-brand { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 30px; padding: 40px; color: #fff; text-align: center; }
+.door-brand img { width: min(300px, 60%); border-radius: 50%; }
+.door-brand p { font: 900 44px/1 var(--display); letter-spacing: -.035em; }
+.door-brand small { font: 500 18px var(--text); letter-spacing: 0; color: var(--muted); margin-top: 12px; }
+.door .sheet { justify-content: center; align-items: center; border-radius: 32px 0 0 32px; }
+.door-body { width: 100%; max-width: 400px; display: grid; gap: 24px; }
+.door-body h1 { font: 900 44px/1.05 var(--display); letter-spacing: -.035em; text-wrap: balance; }
+.door-lead { margin-top: -12px; font-size: 17px; color: var(--quiet); }
+.door-form { display: grid; gap: 20px; }
+.door-body .button { width: 100%; min-height: 54px; border-radius: 27px; font-size: 16px; }
+.door-link { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.password { position: relative; }
+.password input { padding-right: 76px; }
+.password button { position: absolute; right: 8px; top: 6px; height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--accent); font-weight: 700; font-size: 15px; }
+.again { padding: 32px; display: grid; gap: 20px; }
+.again h2 { font: 900 30px/1.1 var(--display); letter-spacing: -.03em; }
+.again p { color: var(--quiet); }
+@media (max-width: 860px) {
+  .door { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .door-brand { flex-direction: row; justify-content: flex-start; gap: 16px; padding: 22px 20px; text-align: left; }
+  .door-brand img { width: 56px; }
+  .door-brand p { font-size: 24px; }
+  .door-brand small { font-size: 15px; margin-top: 4px; }
+  .door .sheet { border-radius: 28px 28px 0 0; justify-content: flex-start; padding: 44px 20px; }
+  .door-body h1 { font-size: 36px; }
+}

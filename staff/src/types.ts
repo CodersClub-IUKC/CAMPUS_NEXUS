@@ -4,7 +4,7 @@ export interface NavItem { label: string; icon: string; url: string; badge: numb
 export interface NavGroup { label: string; items: NavItem[]; more: NavItem[] }
 
 export interface Session {
-  user: { name: string; first_name: string };
+  user: { id: number; name: string; first_name: string };
   role: Role | null;
   role_label: string;
   association: { name: string; logo: string | null } | null;
@@ -12,9 +12,7 @@ export interface Session {
   navigation: NavGroup[];
   links: Record<string, string>;
   can_add: Record<'Announcement' | 'Event' | 'Expense' | 'Membership' | 'Payment', boolean>;
-  classic_admin: string;
-  password_change: string;
-  logout: string;
+  classic_admin: string | null;
 }
 
 export interface Money { billed: number; owed: number; collected: number; spent: number; in_hand: number; rate: number | null }
@@ -82,7 +80,7 @@ export type FieldErrors = Record<string, string[]>;
 /* Sections: every list and record page */
 export type CellType = 'empty' | 'text' | 'status' | 'bool' | 'date' | 'datetime' | 'money' | 'number' | 'image' | 'file';
 export interface CellValue { type: CellType; value: string | number | boolean | null }
-export interface SectionInfo { name: string; title: string; one: string; can_add: boolean; classic_url: string }
+export interface SectionInfo { name: string; title: string; one: string; can_add: boolean }
 export interface Action {
   name: string; label: string; confirm: string; page: 'attach' | null; danger: boolean; reason: string;
   record_only?: boolean;
@@ -116,7 +114,7 @@ export interface RecordPage {
   section: SectionInfo; id: number | null; name: string; picture: string | null;
   groups: { title: string; description: string; fields: Field[] }[];
   inlines: Inline[]; can_save: boolean; can_delete: boolean; tools: Action[];
-  facts: { label: string; value: string }[]; classic_url: string; password_url: string | null;
+  facts: { label: string; value: string }[]; password_url: string | null;
 }
 
 /* Reports, imports, calendar and settings */

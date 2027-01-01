@@ -218,6 +218,7 @@ def report_problem(request):
 # Import and export
 # ---------------------------------------------------------------------
 PREVIEW_ROWS = 100
+FILE_MAKERS = {"csv": centre.export_csv_response, "xlsx": centre.export_excel_response}
 
 
 def _module(key):
@@ -231,7 +232,7 @@ def _module(key):
 @staff_api
 def modules(request):
     def links(view, key):
-        return {kind: reverse(f"admin:{view}", args=[key, kind]) for kind in ("csv", "xlsx")}
+        return {kind: reverse(f"staff:{view}", args=[key, kind]) for kind in FILE_MAKERS}
 
     return JsonResponse(
         {
@@ -239,7 +240,7 @@ def modules(request):
                 {
                     "label": label,
                     "modules": [
-                        {**item, "export": links("import_export_export", item["key"]), "template": links("import_export_template", item["key"])}
+                        {**item, "export": links("download_rows", item["key"]), "template": links("download_template", item["key"])}
                         for item in items
                     ],
                 }
@@ -247,6 +248,25 @@ def modules(request):
             ]
         }
     )
+
+
+def _download(request, key, kind, template):
+    _module(key)
+    if kind not in FILE_MAKERS:
+        raise Http404
+    return FILE_MAKERS[kind](request, key, template=template)
+
+
+@require_GET
+@staff_api
+def download_rows(request, key, kind):
+    return _download(request, key, kind, template=False)
+
+
+@require_GET
+@staff_api
+def download_template(request, key, kind):
+    return _download(request, key, kind, template=True)
 
 
 def _describe_preview(preview):

@@ -7,7 +7,7 @@ from unittest.mock import patch
 from campus_nexus.models import Association, AssociationAdmin, AuditLog, Dean, Guild, Member
 
 
-@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", CLASSIC_ADMIN_SUPERUSERS_ONLY=False)
 class MemberPortalAccountAdminTests(TestCase):
     def setUp(self):
         user_model = get_user_model()

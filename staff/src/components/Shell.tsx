@@ -1,6 +1,7 @@
 import { Autocomplete, Drawer, Menu, MenuItem } from '@mui/material';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { csrfToken, useAttentionQuery, useSearchQuery } from '../api';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useDispatch } from 'react-redux';
+import { notify, useAttentionQuery, useSearchQuery, useSignOutMutation } from '../api';
 import mark from '../assets/nexus-mark.png';
 import type { NavItem, Session } from '../types';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -133,7 +134,15 @@ function Bell() {
 
 function AccountMenu({ session }: { session: Session }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const logout = useRef<HTMLFormElement>(null);
+  const dispatch = useDispatch();
+  const [signOut, { isLoading }] = useSignOutMutation();
+  const leave = async () => {
+    const result = await signOut();
+    if (result.error) {
+      setAnchor(null);
+      dispatch(notify([{ kind: 'error', text: "You're still signed in. Check your connection and try again." }]));
+    } else window.location.assign('/staff/'); // A fresh page, so nothing of theirs stays in memory.
+  };
   return (
     <>
       <button
@@ -144,16 +153,10 @@ function AccountMenu({ session }: { session: Session }) {
         <span className="who">{session.user.name}<small>{session.role_label}</small></span>
       </button>
       <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
-        <MenuItem component="a" href={session.classic_admin}>Open the classic admin</MenuItem>
-        <MenuItem component="a" href={session.password_change}>Change password</MenuItem>
-        <MenuItem onClick={() => {
-          const form = logout.current;
-          if (!form) return;
-          (form.elements.namedItem('csrfmiddlewaretoken') as HTMLInputElement).value = csrfToken();
-          form.submit();
-        }}>Sign out</MenuItem>
+        {session.classic_admin && <MenuItem component="a" href={session.classic_admin}>Open the classic admin</MenuItem>}
+        <MenuItem component={Go} href="/staff/password" onClick={() => setAnchor(null)}>Change password</MenuItem>
+        <MenuItem onClick={leave} disabled={isLoading}>{isLoading ? 'Signing out' : 'Sign out'}</MenuItem>
       </Menu>
-      <form ref={logout} method="post" action={session.logout} hidden><input type="hidden" name="csrfmiddlewaretoken" /></form>
     </>
   );
 }

@@ -4,7 +4,7 @@ from unittest import mock
 from django.contrib.admin.sites import site
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import RequestFactory
+from django.test import RequestFactory, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -268,6 +268,7 @@ class RoleSwitchTests(SectionTestCase):
                     self.assertEqual("view" in actions, bool(model_admin.has_view_permission(request)))
                     self.assertEqual("add" in actions, bool(model_admin.has_add_permission(request)))
 
+    @override_settings(CLASSIC_ADMIN_SUPERUSERS_ONLY=False)
     def test_switching_off_works_in_both_admins_and_back_on_restores_it(self):
         def seen():
             client = self.sign_in("association_admin")
@@ -308,7 +309,7 @@ class RoleSwitchTests(SectionTestCase):
     def test_imports_exports_and_money_totals_obey(self):
         self.flip("dean", "campus_nexus.member", "view")
         self.assertNotIn("members", [m["key"] for g in self.read("dean", "imports/").json()["groups"] for m in g["modules"]])
-        export = reverse("admin:import_export_export", args=["members", "csv"])
+        export = reverse("staff:download_rows", args=["members", "csv"])
         self.assertEqual(self.sign_in("dean").get(export).status_code, 403)
         self.flip("dean", "page.money", "view")
         data = self.read("dean", "dashboard/").json()["data"]

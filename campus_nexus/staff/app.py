@@ -1,9 +1,8 @@
-"""Serves the built React staff app to signed-in staff."""
+"""Serves the built React staff app. It holds no data, and shows its own sign-in to anyone signed out."""
 import json
 from functools import lru_cache
 
 from django.conf import settings
-from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.staticfiles import finders
 from django.contrib.staticfiles.storage import staticfiles_storage
 from django.shortcuts import render
@@ -38,7 +37,6 @@ def _assets():
 
 @never_cache
 @ensure_csrf_cookie
-@staff_member_required
 def staff_app(request, page=""):
     try:
         assets = _assets() if settings.DEBUG else _cached_assets()

@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
@@ -283,6 +283,8 @@ class EventRegistrationApiTests(APITestCase):
         self.assertTrue(Notification.objects.filter(title="Event Registration Cancelled").exists())
 
 
+# These check each ModelAdmin through its own pages. The staff app runs the same classes.
+@override_settings(CLASSIC_ADMIN_SUPERUSERS_ONLY=False)
 class EventRegistrationAdminTests(TestCase):
     def setUp(self):
         user_model = get_user_model()
