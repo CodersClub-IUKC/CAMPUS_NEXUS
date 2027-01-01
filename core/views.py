@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from django.conf import settings
 from django.http import JsonResponse
 from django.shortcuts import render
@@ -7,6 +9,18 @@ from django.views.decorators.cache import never_cache
 
 PWA_THEME_COLOR = "#0b5ed7"
 PWA_CACHE_VERSION = "2026-07-04-v1"
+
+
+def _read_release():
+    """Return the commit that deploy.sh recorded just before restarting the site."""
+    try:
+        return (Path(settings.BASE_DIR) / "tmp" / "release").read_text().strip()
+    except OSError:
+        return ""
+
+
+# Read once per process, so it names the code this process is running.
+RELEASE = _read_release()
 
 
 def webmanifest(request):
@@ -61,5 +75,9 @@ def offline(request):
     return response
 
 
+@never_cache
 def health(request):
-    return JsonResponse({"status": "ok"})
+    response = JsonResponse({"status": "ok"})
+    if RELEASE:
+        response["X-Release"] = RELEASE
+    return response

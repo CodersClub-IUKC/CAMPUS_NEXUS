@@ -65,3 +65,25 @@ jobs:
         run: |
           git add -A ../campus_nexus/static/staff
           git diff --cached --exit-code --stat
+
+  # The server deploys the production branch, so only tested code reaches it.
+  publish:
+    needs: [test, staff-app]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Move production to this commit
+        run: |
+          if git fetch origin production && git merge-base --is-ancestor HEAD FETCH_HEAD; then
+            echo "production already has this commit."
+          else
+            git push origin HEAD:refs/heads/production
+          fi
