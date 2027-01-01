@@ -2074,12 +2074,14 @@ class ChargeAdmin(CheckUserIdentityMixin, admin.ModelAdmin):
 
         assoc_admin = getattr(request.user, "association_admin", None)
         if assoc_admin:
-            # Keep fresh for their association
-            recompute_overdue_flags_for_association(assoc_admin.association_id)
+            # Keep fresh for their association, once per request
+            if not getattr(request, "charges_are_current", False):
+                recompute_overdue_flags_for_association(assoc_admin.association_id)
 
-            # Ensure current cycle exists (you already do this)
-            for m in assoc_admin.association.memberships.all().select_related("association"):
-                ensure_current_subscription_charge(m)
+                # Ensure current cycle exists (you already do this)
+                for m in assoc_admin.association.memberships.all().select_related("association"):
+                    ensure_current_subscription_charge(m)
+                request.charges_are_current = True
 
             return qs.filter(association=assoc_admin.association)
 
@@ -2590,6 +2592,7 @@ class ExpenseAdmin(CheckUserIdentityMixin, admin.ModelAdmin):
 class EventAdmin(CheckUserIdentityMixin, admin.ModelAdmin):
     list_display = ("title", "association", "event_date", "created_at", "venue", "posted_by")
     list_filter = (AssociationListFilter, "event_date")
+    search_fields = ("title", "venue", "association__name")
     ordering = ("-created_at",)
     exclude = ("id",)
 

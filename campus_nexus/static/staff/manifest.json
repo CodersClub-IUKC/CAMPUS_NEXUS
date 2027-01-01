@@ -1,0 +1,38 @@
+{
+  "index.html": {
+    "file": "assets/index-3YdLco2K.js",
+    "name": "index",
+    "src": "index.html",
+    "isEntry": true,
+    "css": [
+      "assets/index-CQIGMTQH.css"
+    ],
+    "assets": [
+      "assets/nexus-mark-CjHGwwGn.png",
+      "assets/red-hat-display-latin-ext-wght-normal-Do32GAgg.woff2",
+      "assets/red-hat-display-latin-wght-normal-BX-N26TK.woff2",
+      "assets/red-hat-text-latin-ext-wght-normal-BYbCslLJ.woff2",
+      "assets/red-hat-text-latin-wght-normal-ZHr5wXre.woff2"
+    ]
+  },
+  "node_modules/@fontsource-variable/red-hat-display/files/red-hat-display-latin-ext-wght-normal.woff2": {
+    "file": "assets/red-hat-display-latin-ext-wght-normal-Do32GAgg.woff2",
+    "src": "node_modules/@fontsource-variable/red-hat-display/files/red-hat-display-latin-ext-wght-normal.woff2"
+  },
+  "node_modules/@fontsource-variable/red-hat-display/files/red-hat-display-latin-wght-normal.woff2": {
+    "file": "assets/red-hat-display-latin-wght-normal-BX-N26TK.woff2",
+    "src": "node_modules/@fontsource-variable/red-hat-display/files/red-hat-display-latin-wght-normal.woff2"
+  },
+  "node_modules/@fontsource-variable/red-hat-text/files/red-hat-text-latin-ext-wght-normal.woff2": {
+    "file": "assets/red-hat-text-latin-ext-wght-normal-BYbCslLJ.woff2",
+    "src": "node_modules/@fontsource-variable/red-hat-text/files/red-hat-text-latin-ext-wght-normal.woff2"
+  },
+  "node_modules/@fontsource-variable/red-hat-text/files/red-hat-text-latin-wght-normal.woff2": {
+    "file": "assets/red-hat-text-latin-wght-normal-ZHr5wXre.woff2",
+    "src": "node_modules/@fontsource-variable/red-hat-text/files/red-hat-text-latin-wght-normal.woff2"
+  },
+  "src/assets/nexus-mark.png": {
+    "file": "assets/nexus-mark-CjHGwwGn.png",
+    "src": "src/assets/nexus-mark.png"
+  }
+}

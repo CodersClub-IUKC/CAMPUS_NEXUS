@@ -155,6 +155,11 @@ class Association(models.Model):
                     save=False,
                 )
 
+                # Keep this instance in step, so saving it again does not blank the colours.
+                self.theme_primary_color = theme_data.get("primary_color", "")
+                self.theme_secondary_color = theme_data.get("secondary_color", "")
+                self.theme_version = css_hash
+
                 # Update DB directly without recursion
                 Association.objects.filter(pk=self.pk).update(
                     theme_css_file=self.theme_css_file.name,

@@ -1,0 +1,16 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070b3a">
+<title>Campus Nexus</title>
+<link rel="icon" href="{% static 'img/favicon.ico' %}">
+{% for href in assets.styles %}<link rel="stylesheet" href="{{ href }}">
+{% endfor %}<script type="module" src="{{ assets.script }}"></script>
+</head>
+<body>
+<div id="root"></div>
+<noscript>The staff app needs JavaScript. You can still use the <a href="{% url 'admin:index' %}">classic admin</a>.</noscript>
+</body>
+</html>
