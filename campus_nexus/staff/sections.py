@@ -120,7 +120,7 @@ def describe(request, section):
     return {
         "name": options.model_name,
         "title": item_label(request, section.model),
-        "one": str(options.verbose_name),
+        "one": str(options.verbose_name).lower(),
         "can_add": bool(section.has_add_permission(request)),
         "classic_url": reverse(f"admin:{options.app_label}_{options.model_name}_changelist"),
     }
@@ -653,7 +653,7 @@ def section_form(request, name, pk=None):
         {
             "section": describe(request, section),
             "id": obj.pk if obj else None,
-            "name": str(obj) if obj else f"New {options.verbose_name}",
+            "name": str(obj) if obj else f"New {str(options.verbose_name).lower()}",
             "picture": next(
                 (
                     getattr(obj, field.name).url

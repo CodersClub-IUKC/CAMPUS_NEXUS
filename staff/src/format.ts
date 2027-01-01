@@ -44,3 +44,6 @@ export const time = (date: string) => dayjs(date).format('h:mm a');
 
 /** What to type back into an amount box: digits, without separators. */
 export const plainAmount = (text: string) => text.replace(/[,\s]/g, '');
+
+/** "Membership Fee - 30000.00" reads better as "Membership Fee - 30,000". */
+export const tidy = (text: string) => text.replace(/\b(\d{4,})\.00\b/g, (_all, amount) => number(Number(amount)));

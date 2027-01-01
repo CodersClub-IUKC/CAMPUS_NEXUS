@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import { number, time } from '../format';
+import { number, tidy, time } from '../format';
 import type { CellValue } from '../types';
 
 const GOOD = /^(active|paid|approved|published|resolved|recorded|registered|activated|eligible|waived)$/i;
@@ -7,9 +7,6 @@ const BAD = /^(suspended|rejected|cancelled|reversed|overdue|not eligible|inelig
 export const tone = (status: string) => (GOOD.test(status) ? 'good' : BAD.test(status) ? 'bad' : 'wait');
 
 const date = (value: string) => dayjs(value).format('D MMM YYYY');
-
-/** "Membership Fee - 30000.00" reads better as "Membership Fee - 30,000". */
-const tidy = (text: string) => text.replace(/\b(\d{4,})\.00\b/g, (_all, amount) => number(Number(amount)));
 
 /** `ours` is the association everything on the page belongs to, so its name isn't repeated in every row. */
 export function Cell({ cell, long = false, ours }: { cell: CellValue; long?: boolean; ours?: string }) {

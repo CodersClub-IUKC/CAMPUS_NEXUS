@@ -24,7 +24,7 @@ from campus_nexus.models import (
 )
 from campus_nexus.services.charges import get_or_create_charge_for_fee, create_charge_custom
 from .notifications.email_utils import send_payment_recorded_email
-from campus_nexus.services.subscriptions import ensure_current_subscription_charge, recompute_overdue_flags_for_association
+from campus_nexus.services.subscriptions import ensure_current_subscription_charge, get_subscription_fee, recompute_overdue_flags_for_association
 from campus_nexus.services.subscription_emails import send_subscription_reminder_email
 from campus_nexus.services.audit import record_audit_event
 from campus_nexus.services.onboarding import send_onboarding_invitation_email
@@ -2079,8 +2079,9 @@ class ChargeAdmin(CheckUserIdentityMixin, admin.ModelAdmin):
                 recompute_overdue_flags_for_association(assoc_admin.association_id)
 
                 # Ensure current cycle exists (you already do this)
-                for m in assoc_admin.association.memberships.all().select_related("association"):
-                    ensure_current_subscription_charge(m)
+                if get_subscription_fee(assoc_admin.association_id):
+                    for m in assoc_admin.association.memberships.all().select_related("association"):
+                        ensure_current_subscription_charge(m)
                 request.charges_are_current = True
 
             return qs.filter(association=assoc_admin.association)

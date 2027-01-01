@@ -10,7 +10,7 @@ import { Icon } from '../components/Icon';
 import { Shell } from '../components/Shell';
 import { Empty, More } from '../components/ui';
 import { blankRow, formBody, isShown, startingRows, startingValues, type Rows, type Values } from '../forms';
-import { number } from '../format';
+import { number, tidy } from '../format';
 import type { Action, Choice, Field, FieldErrors, Inline, RecordPage as Page, Session } from '../types';
 
 const sentence = (title: string) => title[0] + title.slice(1).toLowerCase();
@@ -85,7 +85,8 @@ function InlineList({ inline, page, rows, values, errors, setRows, setValue, add
   );
 }
 
-function RecordForm({ page, id }: { page: Page; id: string }) {
+/** `refreshing` is true while the saved copy is on its way. The form waits, so nothing typed then is lost. */
+function RecordForm({ page, id, refreshing }: { page: Page; id: string; refreshing: boolean }) {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const name = page.section.name;
@@ -120,7 +121,7 @@ function RecordForm({ page, id }: { page: Page; id: string }) {
       leaving.current = true;
       setDirty(false);
       const saved = result.data;
-      dispatch(notify([{ kind: 'success', text: page.id ? 'Saved.' : `${saved.name} is added.` }, ...saved.messages]));
+      dispatch(notify([{ kind: 'success', text: page.id ? 'Saved.' : `${tidy(saved.name)} is added.` }, ...saved.messages]));
       if (!page.id) navigate(`/${name}/${saved.id}`, { replace: true });
       return;
     }
@@ -150,13 +151,13 @@ function RecordForm({ page, id }: { page: Page; id: string }) {
   const general = Object.entries(errors).filter(([key]) => !inlineNames.has(key) && !(shownNames.has(key) && isShown(name, key, values)))
     .flatMap(([key, messages]) => messages.map((message) => (key ? `${sentence(key.replace(/_/g, ' '))}: ${message}` : message)));
   return (
-    <form className="record-page" onSubmit={submit} noValidate>
+    <form className="record-page" onSubmit={submit} noValidate inert={refreshing}>
       <div className="page-head" ref={top}>
         <div className="record-title">
           {page.picture && <img className="picture" src={page.picture} alt="" />}
           <div>
             <p><Go className="back" href={`/staff/${name}/`}><Icon name="arrow-left" size={16} />{page.section.title}</Go></p>
-            <h1>{page.name}</h1>
+            <h1>{tidy(page.name)}</h1>
           </div>
         </div>
         {(page.tools.length > 0 || page.can_delete || page.password_url) && (
@@ -224,7 +225,7 @@ function RecordForm({ page, id }: { page: Page; id: string }) {
 export function RecordPage({ session }: { session: Session }) {
   const { section: name = '', id = '' } = useParams();
   const [params] = useSearchParams();
-  const { currentData, error, fulfilledTimeStamp } = useRecordQuery({ name, id, search: id === 'new' && params.size ? `?${params}` : '' });
+  const { currentData, error, fulfilledTimeStamp, isFetching } = useRecordQuery({ name, id, search: id === 'new' && params.size ? `?${params}` : '' });
   return (
     <Shell session={session}>
       {error && !currentData && (
@@ -232,7 +233,7 @@ export function RecordPage({ session }: { session: Session }) {
       )}
       {!error && !currentData && <p className="loading" role="status">Loading</p>}
       {/* A fresh copy from the server starts the form again, so saved values are what you see. */}
-      {currentData && <RecordForm key={`${name}-${id}-${fulfilledTimeStamp}`} page={currentData} id={id} />}
+      {currentData && <RecordForm key={`${name}-${id}-${fulfilledTimeStamp}`} page={currentData} id={id} refreshing={isFetching} />}
     </Shell>
   );
 }

@@ -9,9 +9,13 @@ export type Rows = Record<string, Row[]>;
 
 const editable = (field: Field) => !['readonly', 'password_hash'].includes(field.kind);
 
+/** Whole amounts are shown without the ".00" the database keeps. */
+const starting = (field: Field): Value =>
+  (field.kind === 'number' && typeof field.value === 'string' ? field.value.replace(/\.0+$/, '') : field.value ?? '');
+
 export function startingValues(page: RecordPage): Values {
   const values: Values = {};
-  const take = (field: Field) => { if (editable(field)) values[field.name] = field.value ?? ''; };
+  const take = (field: Field) => { if (editable(field)) values[field.name] = starting(field); };
   page.groups.forEach((group) => group.fields.forEach(take));
   page.inlines.forEach((inline) => inline.rows.forEach((row) => row.fields.forEach(take)));
   return values;
@@ -27,7 +31,7 @@ export function blankRow(inline: Inline, key: string): { row: Row; values: Value
   const hidden = inline.template!.hidden.map((field) => ({ ...field, name: rename(field.name) }));
   return {
     row: { id: null, name: '', key, removed: false, fields, hidden },
-    values: Object.fromEntries(fields.filter(editable).map((field) => [field.name, field.value ?? ''])),
+    values: Object.fromEntries(fields.filter(editable).map((field) => [field.name, starting(field)])),
   };
 }
 

@@ -4,7 +4,7 @@ import { csrfToken, useAttentionQuery, useSearchQuery } from '../api';
 import mark from '../assets/nexus-mark.png';
 import type { NavItem, Session } from '../types';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { number } from '../format';
+import { number, tidy } from '../format';
 import { Go, inApp } from './Go';
 import { Icon } from './Icon';
 import { initials } from './ui';
@@ -60,6 +60,7 @@ function SearchBox() {
   const navigate = useNavigate();
   const [text, setText] = useState('');
   const [term, setTerm] = useState('');
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setTerm(text.trim()), 250);
     return () => clearTimeout(timer);
@@ -76,16 +77,18 @@ function SearchBox() {
     <Autocomplete<Hit, false, false, true>
       className="search"
       freeSolo
-      open={ready && text !== '' ? undefined : false}
+      open={open && ready && text !== ''}
+      onOpen={() => setOpen(true)}
+      onClose={() => setOpen(false)}
       options={hits}
       loading={isFetching}
       loadingText="Searching"
       filterOptions={(options) => options}
       groupBy={(hit) => hit.group}
-      getOptionLabel={(hit) => (typeof hit === 'string' ? hit : hit.text)}
+      getOptionLabel={(hit) => (typeof hit === 'string' ? hit : tidy(hit.text))}
       getOptionKey={(hit) => (typeof hit === 'string' ? hit : hit.url)}
       inputValue={text}
-      onInputChange={(_event, value) => setText(value)}
+      onInputChange={(_event, value) => { setText(value); setOpen(value !== ''); }}
       onChange={(_event, hit) => { if (hit && typeof hit !== 'string') { setText(''); navigate(inApp(hit.url) ?? '/'); } }}
       renderInput={(params) => (
         <div ref={params.slotProps.input.ref} className="search-box">
