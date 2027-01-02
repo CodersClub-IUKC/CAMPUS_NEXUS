@@ -38,6 +38,20 @@ function RemoteChoice({ field, value, error, section, id, onChange, within, wait
   );
 }
 
+/** Naming the types makes iPhones hand over a JPEG instead of their own format, which browsers can't show. */
+const PICTURES = 'image/jpeg,image/png,image/webp,image/gif';
+
+/** The picture just chosen, before it is sent. */
+function Preview({ file }: { file: File }) {
+  const [src, setSrc] = useState('');
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    setSrc(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  return src ? <img src={src} alt={`Chosen picture: ${file.name}`} /> : null;
+}
+
 export function FormField(props: Props) {
   const { field, value, error, onChange } = props;
   const choices = props.choices ?? field.choices ?? [];
@@ -91,10 +105,10 @@ export function FormField(props: Props) {
       return (
         <div className="file">
           <span className="file-label">{field.label}{field.required && ' *'}</span>
-          {field.kind === 'image' && text && <img src={text} alt="" />}
+          {field.kind === 'image' && (chosen ? <Preview file={chosen} /> : text && <img src={text} alt="" />)}
           {field.kind === 'file' && text && <a className="more" href={text}>Open current file</a>}
           <label className="button quiet">{chosen ? chosen.name : text ? 'Replace' : 'Choose a file'}
-            <input type="file" onClick={(event) => { event.currentTarget.value = ''; }} accept={field.kind === 'image' ? 'image/*' : undefined} onChange={(event) => { const file = event.target.files?.[0]; if (file) onChange(file); }} />
+            <input type="file" onClick={(event) => { event.currentTarget.value = ''; }} accept={field.kind === 'image' ? PICTURES : undefined} onChange={(event) => { const file = event.target.files?.[0]; if (file) onChange(file); }} />
           </label>
           {chosen && <button type="button" className="more" onClick={() => onChange(typeof field.value === 'string' ? field.value : '')}>Undo</button>}
           {!chosen && text && field.clearable && <button type="button" className="more" onClick={() => onChange(null)}>Remove</button>}

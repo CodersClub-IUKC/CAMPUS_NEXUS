@@ -159,6 +159,7 @@ def _events(queryset, limit):
             "title": event.title,
             "date": event.event_date.isoformat(),
             "venue": event.venue,
+            "poster": event.poster.url if event.poster else None,
             "association": event.association.name,
             "registered": event.registered,
             "url": f"{section_url(Event)}{event.pk}",

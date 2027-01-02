@@ -257,6 +257,7 @@ class EventSerializer(serializers.ModelSerializer):
             "description",
             "event_date",
             "venue",
+            "poster",
             "created_at",
             "registration_status",
             "registration",

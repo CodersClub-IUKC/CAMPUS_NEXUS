@@ -165,7 +165,9 @@ function RecordForm({ page, id, refreshing, added, onAdded }: {
     <form className="record-page" onSubmit={submit} noValidate inert={refreshing}>
       <div className="page-head" ref={top}>
         <div className="record-title">
-          {page.picture && <img className="picture" src={page.picture} alt="" />}
+          {page.picture && (name === 'event'
+            ? <a className="picture tall" href={page.picture} target="_blank" rel="noreferrer"><img src={page.picture} alt={`Poster for ${page.name}. Opens full size`} /></a>
+            : <img className="picture" src={page.picture} alt="" />)}
           <div>
             <p><Go className="back" href={`/staff/${name}/`}><Icon name="arrow-left" size={16} />{page.section.title}</Go></p>
             <h1>{tidy(page.name)}</h1>

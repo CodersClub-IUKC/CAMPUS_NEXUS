@@ -107,6 +107,13 @@ describe('pages', () => {
     await waitFor(() => expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe(''));
     expect(screen.getByRole('link', { name: 'Open it' }).getAttribute('href')).toContain('/event/9');
   });
+  test('a chosen poster is shown before it is saved', async () => {
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:poster', revokeObjectURL: () => {} }));
+    serve({ '/sections/event/new/': { ...blank, groups: [{ title: '', description: '', fields: [field('poster', '', { kind: 'image' })] }] } });
+    open('/event/new');
+    await userEvent.upload(await screen.findByLabelText('Choose a file'), new File(['x'], 'iftar.png', { type: 'image/png' }));
+    expect(await screen.findByRole('img', { name: 'Chosen picture: iftar.png' })).toHaveAttribute('src', 'blob:poster');
+  });
   test('a ring turns while a page is on its way, and goes when it arrives', async () => {
     serve({});
     const normal = fetch;
