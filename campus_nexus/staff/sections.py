@@ -25,7 +25,6 @@ from django.core.files.base import File
 from django.db import models
 from django.http import Http404, HttpResponse, JsonResponse
 from django.template.response import TemplateResponse
-from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import strip_tags
 from django.views.decorators.cache import never_cache
@@ -624,6 +623,19 @@ def record_tool(request, name, pk, tool):
     return JsonResponse({"messages": request._messages})
 
 
+@require_POST
+@staff_api
+def set_password(request, pk):
+    """Give someone a new password, under the same rules as the classic admin."""
+    section = get_section(request, "user")
+    get_object(request, section, pk)
+    response = section.user_change_password(request, str(pk))
+    if isinstance(response, TemplateResponse):
+        errors = response.context_data["form"].errors
+        return JsonResponse({"errors": {"" if name == "__all__" else name: list(map(str, found)) for name, found in errors.items()}}, status=400)
+    return JsonResponse({"messages": request._messages})
+
+
 def _split_payment(groups):
     """A payment is for a fee, or for something one-off. Keep the one-off details apart, so nobody fills in both."""
     one_off = ("purpose", "title", "amount_due", "due_date")
@@ -691,7 +703,7 @@ def section_form(request, name, pk=None):
             "can_delete": bool(obj and section.has_delete_permission(request, obj)),
             "tools": record_tools(request, section, obj) if obj else [],
             "facts": [{"label": tidy_label(card["label"]), "value": str(card["value"])} for card in context.get("stats_cards") or []],
-            "password_url": reverse("admin:auth_user_password_change", args=[obj.pk])
+            "password_url": f"/staff/user/{obj.pk}/password"
             if obj and options.label == "auth.User" and section.has_change_permission(request, obj)
             else None,
         }

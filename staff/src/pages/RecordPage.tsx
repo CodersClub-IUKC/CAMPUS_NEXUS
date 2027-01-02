@@ -183,7 +183,7 @@ function RecordForm({ page, id, refreshing, added, onAdded }: {
                 {tool.label}
               </button>
             ))}
-            {page.password_url && <a className="button quiet" href={page.password_url}>Set a new password</a>}
+            {page.password_url && <Go className="button quiet" href={page.password_url}>Set a new password</Go>}
             {page.can_delete && <button type="button" className="icon-button" aria-label={`Delete ${page.name}`} onClick={() => setAsking('delete')}><Icon name="trash" /></button>}
           </div>
         )}
