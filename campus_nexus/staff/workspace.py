@@ -264,8 +264,13 @@ CAMPUS_THEME = {
     "accent": "#1b55e2",
     "accent-strong": "#1443b8",
     "soft": "#eaf0ff",
+    "accent-dark": "#7fa1f0",
+    "accent-strong-dark": "#a3bcf5",
+    "soft-dark": "#242c42",
     "hi": "#16d9b0",
 }
+# The lightest large surface in dark mode (--wash in staff/src/styles.css).
+DARK_SURFACE = "#1f222d"
 
 
 def _rgb(hex_color):
@@ -299,7 +304,7 @@ def _until_readable(hex_color, background, step, minimum=4.6):
     """Nudge lightness until text in this colour pair meets WCAG AA."""
     lightness = colorsys.rgb_to_hls(*_rgb(hex_color))[1]
     color = hex_color
-    while contrast(color, background) < minimum and 0 < lightness < 1:
+    while contrast(color, background) < minimum and (lightness > 0 if step < 0 else lightness < 1):
         lightness = max(0, min(1, lightness + step))
         color = _tone(hex_color, lightness)
     return color
@@ -316,6 +321,7 @@ def build_theme(primary, secondary=None):
         primary, secondary = secondary, primary
     frame = _until_readable(_tone(primary, 0.135, 0.7), "#ffffff", -0.01, 12)
     accent = _until_readable(primary, "#ffffff", -0.02, 5)
+    accent_dark = _until_readable(primary, DARK_SURFACE, 0.02, 6)
     return {
         "frame": frame,
         "field": _tone(primary, 0.2, 0.6),
@@ -324,6 +330,9 @@ def build_theme(primary, secondary=None):
         "accent": accent,
         "accent-strong": _until_readable(accent, "#ffffff", -0.02, 7),
         "soft": _tone(primary, 0.96, 0.6),
+        "accent-dark": accent_dark,
+        "accent-strong-dark": _until_readable(accent_dark, DARK_SURFACE, 0.02, 8),
+        "soft-dark": _tone(primary, 0.17, 0.3),
         "hi": _until_readable(secondary, frame, 0.02, 7),
     }
 

@@ -20,7 +20,7 @@ from campus_nexus.models import (
     Membership,
     Payment,
 )
-from campus_nexus.staff.workspace import CAMPUS_THEME, build_theme, contrast
+from campus_nexus.staff.workspace import CAMPUS_THEME, DARK_SURFACE, build_theme, contrast
 
 
 class StaffAppTestCase(TestCase):
@@ -222,12 +222,15 @@ class SearchTests(StaffAppTestCase):
 
 class ThemeTests(TestCase):
     def test_every_logo_colour_stays_readable(self):
-        for pair in (("#ffff00", "#ffffff"), ("#000000", "#111111"), ("#f5bc4b", "#8e1f35"), ("#00ff00", ""), ("#3b82f6", "#64748b")):
+        for pair in (("#ffff00", "#ffffff"), ("#488480", "#b8f080"), ("#000000", "#111111"), ("#f5bc4b", "#8e1f35"), ("#00ff00", ""), ("#3b82f6", "#64748b")):
             theme = build_theme(*pair)
             self.assertGreaterEqual(contrast("#ffffff", theme["frame"]), 12, pair)
             self.assertGreaterEqual(contrast("#ffffff", theme["field"]), 4.5, pair)
             self.assertGreaterEqual(contrast(theme["accent"], "#ffffff"), 4.5, pair)
             self.assertGreaterEqual(contrast(theme["accent"], theme["soft"]), 4.3, pair)
+            for surface in ("#13151d", DARK_SURFACE, theme["soft-dark"]):
+                self.assertGreaterEqual(contrast(theme["accent-dark"], surface), 4.5, pair)
+            self.assertGreaterEqual(contrast("#0c0e15", theme["accent-dark"]), 4.5, pair)
             self.assertGreaterEqual(contrast(theme["hi"], theme["frame"]), 4.5, pair)
             self.assertGreaterEqual(contrast(theme["muted"], theme["field"]), 4.5, pair)
 

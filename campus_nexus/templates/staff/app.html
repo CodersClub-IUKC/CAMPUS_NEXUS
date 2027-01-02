@@ -6,6 +6,15 @@
 <meta name="theme-color" content="#070b3a">
 <title>Campus Nexus</title>
 <link rel="icon" href="{% static 'img/favicon.ico' %}">
+<script>
+// Light or dark before anything is drawn, so the page doesn't flash. staff/src/mode.ts does the rest.
+(function () {
+  var mode = null;
+  try { mode = localStorage.getItem('campus-nexus-mode'); } catch (error) { /* Storage can be switched off. */ }
+  if (mode !== 'light' && mode !== 'dark') mode = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.mode = mode;
+})();
+</script>
 {% for href in assets.styles %}<link rel="stylesheet" href="{{ href }}">
 {% endfor %}<script type="module" src="{{ assets.script }}"></script>
 </head>
