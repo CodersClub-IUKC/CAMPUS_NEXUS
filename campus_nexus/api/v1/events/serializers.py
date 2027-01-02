@@ -9,7 +9,7 @@ class EventRegistrationEventSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Event
-        fields = ("id", "association", "title", "event_date", "venue")
+        fields = ("id", "association", "title", "event_date", "venue", "poster")
 
 
 class EventRegistrationSerializer(serializers.ModelSerializer):

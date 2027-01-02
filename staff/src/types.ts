@@ -19,6 +19,8 @@ export interface Money { billed: number; owed: number; collected: number; spent:
 export interface AssociationRow { id: number; name: string; members: number; billed: number; owed: number; rate: number | null }
 export interface EventRow {
   id: number; title: string; date: string; venue: string; association: string; registered: number; url: string;
+  /** The uploaded picture, if the event has one. */
+  poster?: string | null;
 }
 export interface OpenCharge {
   id: number; member: string; registration_number: string; association: string; title: string;

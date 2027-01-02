@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import { useState, type FormEvent } from 'react';
 import { saveErrors, useAudiencesQuery, useDraftAnnouncementMutation } from '../api';
 import { Art, kindOf, POSTER } from '../components/art';
+import { usePoster } from '../components/poster';
 import { Go } from '../components/Go';
 import { Icon } from '../components/Icon';
 import { Shell } from '../components/Shell';
@@ -15,6 +16,7 @@ const AUDIENCES = [['all', 'Everyone'], ['faculty', 'One faculty'], ['associatio
 function NextEvent({ event, session }: { event?: EventRow; session: Session }) {
   const add = session.can_add.Event && session.links['campus_nexus.Event'];
   const announce = session.can_add.Announcement && session.links['campus_nexus.Announcement'];
+  const poster = usePoster(event?.poster);
   if (!event) {
     return (
       <div className="billboard" style={{ background: POSTER.guild[0], color: '#fff' }}>
@@ -39,17 +41,20 @@ function NextEvent({ event, session }: { event?: EventRow; session: Session }) {
           {announce && <Go className="button outline" href={`${announce}new?title=${encodeURIComponent(event.title)}`}><Icon name="megaphone" />Announce it</Go>}
         </div>
       </div>
-      <div className={kind === 'vote' ? 'billboard-art' : 'billboard-art small'} aria-hidden="true"><Art kind={kind} /></div>
+      {poster
+        ? <div className="billboard-art photo"><img {...poster} alt={`Poster for ${event.title}`} /></div>
+        : <div className={kind === 'vote' ? 'billboard-art' : 'billboard-art small'} aria-hidden="true"><Art kind={kind} /></div>}
     </div>
   );
 }
 
 function Poster({ event }: { event: EventRow }) {
   const kind = kindOf(event.title);
+  const poster = usePoster(event.poster);
   return (
     <Go className="poster" href={event.url} style={{ background: POSTER[kind][0], color: POSTER[kind][1] }}>
       <b>{dayjs(event.date).format('ddd D MMM')}</b>
-      <div aria-hidden="true"><Art kind={kind} /></div>
+      <div aria-hidden="true">{poster ? <img {...poster} alt="" /> : <Art kind={kind} />}</div>
       <span><strong>{event.title}</strong><small>{event.association}</small></span>
     </Go>
   );

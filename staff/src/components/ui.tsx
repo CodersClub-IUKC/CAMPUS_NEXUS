@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import type { ReactNode } from 'react';
 import { time } from '../format';
+import { usePoster } from './poster';
 import type { EventRow } from '../types';
 import { Go } from './Go';
 import { Icon } from './Icon';
@@ -33,6 +34,11 @@ export function Empty({ children, href, action }: { children: ReactNode; href?: 
   return <div className="empty"><p>{children}</p>{href && action && <More href={href}>{action}</More>}</div>;
 }
 
+function EventThumb({ event }: { event: EventRow }) {
+  const poster = usePoster(event.poster);
+  return poster && <img className="event-thumb" {...poster} alt="" />;
+}
+
 export function EventDates({ events, showAssociation = true }: { events: EventRow[]; showAssociation?: boolean }) {
   return (
     <ul className="rows">
@@ -46,6 +52,7 @@ export function EventDates({ events, showAssociation = true }: { events: EventRo
               {event.registered > 0 && `, ${event.registered} registered`}
             </small>
           </div>
+          <EventThumb event={event} />
         </li>
       ))}
     </ul>

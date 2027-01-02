@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { problem, useCalendarQuery } from '../api';
 import { usePhone } from '../components/charts';
 import { kindOf, POSTER } from '../components/art';
+import { usePoster } from '../components/poster';
 import { Go } from '../components/Go';
 import { Icon } from '../components/Icon';
 import { Shell } from '../components/Shell';
@@ -14,8 +15,10 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 function Entry({ event, full }: { event: EventRow; full?: boolean }) {
   const kind = kindOf(event.title);
+  const poster = usePoster(full ? event.poster : null);
   return (
     <Go className="entry" href={event.url} style={{ background: POSTER[kind][0], color: POSTER[kind][1] }} title={`${event.title}, ${time(event.date)}, ${event.venue}`}>
+      {poster && <img {...poster} alt="" />}
       <strong>{event.title}</strong><small>{time(event.date)}{full && `, ${event.venue}, ${event.association}`}</small>
     </Go>
   );

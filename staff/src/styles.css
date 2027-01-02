@@ -96,6 +96,7 @@ nav details[open] summary::after { transform: rotate(225deg) translate(-3px, -3p
 .rows a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .date-row { display: flex; gap: 20px; align-items: baseline; }
 .date { font: 900 26px/1 var(--display); letter-spacing: -.03em; color: var(--accent); width: 92px; flex: none; white-space: nowrap; }
+.event-thumb { width: 56px; height: 70px; border-radius: 12px; object-fit: cover; object-position: top; margin-left: auto; align-self: center; flex: none; }
 .scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 thead th { text-align: left; font-size: 14px; font-weight: 500; color: var(--quiet); padding: 0 10px 10px; border-bottom: 1.5px solid var(--ink); white-space: nowrap; }
@@ -223,10 +224,14 @@ tbody th a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .billboard-art { flex: 1 1 300px; min-width: 0; height: 390px; padding: 24px 34px 0 0; }
 .billboard-art.small { padding: 40px; }
 .billboard-art svg { width: 100%; height: 100%; display: block; }
+.billboard-art.photo { padding: 28px; display: grid; place-items: center; }
+.billboard-art.photo img { max-height: 334px; border-radius: 18px; box-shadow: 0 14px 34px #0a103340; }
 .posters { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 14px; }
 .poster { border-radius: 24px; padding: 20px 20px 22px; display: flex; flex-direction: column; gap: 14px; max-width: 340px; transition: transform .2s; }
 .poster:hover { transform: translateY(-4px); }
 .poster svg { width: 100%; height: 132px; display: block; }
+.poster div { flex: 1; display: grid; align-items: center; }
+.poster img { width: calc(100% + 24px); max-width: none; margin-inline: -12px; max-height: 320px; object-fit: contain; border-radius: 14px; display: block; }
 .poster strong { display: block; font: 800 22px/1.1 var(--display); letter-spacing: -.02em; }
 .poster small { color: inherit; margin-top: 5px; }
 .composer { background: #f1f3f9; border-radius: 26px; padding: 24px; display: grid; gap: 16px; margin-bottom: 10px; }
@@ -282,6 +287,8 @@ tbody th a:hover { text-decoration: underline; text-underline-offset: 3px; }
   .billboard-text { padding: 28px 24px 0; flex-basis: 100%; }
   .billboard-art { height: 250px; padding: 12px 24px 0; flex-basis: 100%; }
   .billboard-art.small { padding: 16px 24px 28px; }
+  .billboard-art.photo { height: auto; padding: 24px; }
+  .billboard-art.photo img { max-height: 420px; }
   .posters { grid-template-columns: 1fr 1fr; }
   .poster svg { height: 104px; }
   .payment { padding: 22px 18px; border-radius: 24px; }
@@ -347,6 +354,8 @@ button.more { border: 0; background: none; padding: 8px 0; }
 .record-page { display: flex; flex-direction: column; gap: 40px; max-width: 1080px; width: 100%; }
 .record-title { display: flex; align-items: center; gap: 22px; min-width: 0; }
 .picture { width: 96px; height: 96px; border-radius: 28px; object-fit: cover; background: var(--soft); flex: none; }
+.picture.tall { width: 190px; height: auto; border-radius: 22px; overflow: hidden; align-self: flex-start; }
+.picture.tall img { width: 100%; max-height: 300px; object-fit: contain; display: block; }
 .group { border-top: 1.5px solid var(--ink); padding-top: 22px; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 22px 24px; align-items: start; flex: 1; min-width: 0; }
 .wide-field { grid-column: 1 / -1; }
@@ -396,6 +405,7 @@ body:has(.save-bar.floating, .selection) .toasts { bottom: 104px; }
   .inline-row { flex-wrap: wrap; }
   .record-page .page-head .buttons { width: 100%; }
   .picture { width: 72px; height: 72px; border-radius: 22px; }
+  .picture.tall { width: 112px; border-radius: 16px; }
 }
 
 /* Bell, calendar, reports and settings */
@@ -418,6 +428,7 @@ body:has(.save-bar.floating, .selection) .toasts { bottom: 104px; }
 .entry:hover { filter: brightness(1.08); }
 .agenda li { display: grid; grid-template-columns: 72px 1fr; gap: 12px; padding: 14px 0; border-top: 1px solid var(--rule); }
 .agenda h2 { font-size: 17px; }
+.agenda .entry img { float: left; width: 52px; height: 64px; object-fit: cover; object-position: top; border-radius: 10px; margin-right: 14px; }
 .agenda .entry { padding: 12px 16px; border-radius: 16px; margin: 0 0 8px; }
 .page-head .wide-select { min-width: 250px; }
 .billing-total strong { font: 900 clamp(44px, 6vw, 76px)/1 var(--display); letter-spacing: -.045em; }

@@ -890,6 +890,10 @@ class Event(models.Model):
     description = models.TextField()
     event_date = models.DateTimeField()
     venue = models.CharField(max_length=150)
+    poster = models.ImageField(
+        upload_to="events/posters/", blank=True, null=True,
+        help_text="Optional. A JPG or PNG up to 15 MB. Members see it in their portal.",
+    )
     posted_by = models.ForeignKey(Membership, on_delete=models.SET_NULL, null=True, related_name='posted_events')
     created_at = models.DateTimeField(auto_now_add=True)
 

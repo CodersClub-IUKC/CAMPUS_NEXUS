@@ -3,6 +3,7 @@ from django.db import models
 from django.contrib import admin, messages
 from django import forms
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.http import HttpResponseForbidden, HttpResponseRedirect
@@ -27,6 +28,7 @@ from .notifications.email_utils import send_payment_recorded_email
 from campus_nexus.services.subscriptions import ensure_current_subscription_charge, get_subscription_fee, recompute_overdue_flags_for_association
 from campus_nexus.services.subscription_emails import send_subscription_reminder_email
 from campus_nexus.services.audit import record_audit_event
+from campus_nexus.services.event_posters import prepare_poster
 from campus_nexus.services.onboarding import send_onboarding_invitation_email
 from campus_nexus.services.membership_application import (
     MembershipApplicationError,
@@ -2599,13 +2601,31 @@ class ExpenseAdmin(CheckUserIdentityMixin, admin.ModelAdmin):
         super().delete_model(request, obj)
 
 
+class EventAdminForm(forms.ModelForm):
+    class Meta:
+        model = Event
+        fields = "__all__"
+
+    def clean_poster(self):
+        poster = self.cleaned_data.get("poster")
+        return prepare_poster(poster) if isinstance(poster, UploadedFile) else poster
+
+
 @admin.register(Event)
 class EventAdmin(CheckUserIdentityMixin, admin.ModelAdmin):
-    list_display = ("title", "association", "event_date", "created_at", "venue", "posted_by")
+    form = EventAdminForm
+    list_display = ("poster_thumb", "title", "association", "event_date", "created_at", "venue", "posted_by")
     list_filter = (AssociationListFilter, "event_date")
     search_fields = ("title", "venue", "association__name")
+    list_display_links = ("title",)
     ordering = ("-created_at",)
     exclude = ("id",)
+
+    @admin.display(description="Poster")
+    def poster_thumb(self, obj):
+        if not obj.poster:
+            return "—"
+        return format_html('<img src="{}" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:8px;">', obj.poster.url)
 
     def has_module_permission(self, request):
         return (

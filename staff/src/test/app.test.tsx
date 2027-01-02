@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import dayjs from 'dayjs';
 import { Provider } from 'react-redux';
@@ -73,6 +73,21 @@ describe('the app', () => {
     serve({ 'GET /session/': [500, {}] });
     show(<App />);
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+});
+
+describe('event posters', () => {
+  test('the uploaded picture takes the place of the artwork, unless it fails to load', async () => {
+    const event = (id: number, title: string, poster: string | null) => ({ id, title, poster, date: '2099-01-05T09:00:00Z', venue: 'A13', association: 'Law', registered: 0, url: `/staff/event/${id}` });
+    const data = { events: [event(1, 'Fest', '/media/a.jpg'), event(2, 'Business', null)], draft_count: 0, announcement_count: 0, announcements: [], cabinet: null, executives: [], members: 1, associations: 1 };
+    serve({ 'GET /session/': [200, { ...session, role: 'guild' }], 'GET /dashboard/': [200, { role: 'guild', data }], 'GET /attention/': [200, { items: [] }] });
+    show(<App />);
+    const poster = await screen.findByRole('img', { name: 'Poster for Fest' });
+    expect(poster).toHaveAttribute('src', '/media/a.jpg');
+    expect(document.querySelectorAll('.poster svg')).toHaveLength(1);
+    fireEvent.error(poster);
+    expect(screen.queryByRole('img', { name: 'Poster for Fest' })).toBeNull();
+    expect(document.querySelector('.billboard-art svg')).toBeTruthy();
   });
 });
 

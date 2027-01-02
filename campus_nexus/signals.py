@@ -205,6 +205,25 @@ def membership_removed_email(sender, instance: Membership, **kwargs):
     )
 
 
+def _delete_poster_on_commit(name):
+    transaction.on_commit(lambda: Event._meta.get_field("poster").storage.delete(name), robust=True)
+
+
+@receiver(pre_save, sender=Event)
+def remove_replaced_poster(sender, instance: Event, raw=False, update_fields=None, **kwargs):
+    if raw or not instance.pk or (update_fields is not None and "poster" not in update_fields):
+        return
+    old = Event.objects.filter(pk=instance.pk).values_list("poster", flat=True).first()
+    if old and old != instance.poster.name:
+        _delete_poster_on_commit(old)
+
+
+@receiver(post_delete, sender=Event)
+def remove_deleted_poster(sender, instance: Event, **kwargs):
+    if instance.poster:
+        _delete_poster_on_commit(instance.poster.name)
+
+
 @receiver(post_save, sender=Event)
 def create_event_notifications(sender, instance: Event, created: bool, **kwargs):
     if not created:

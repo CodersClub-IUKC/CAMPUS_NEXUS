@@ -117,6 +117,7 @@ def calendar(request):
                 {
                     "id": event.pk, "title": event.title, "date": event.event_date.isoformat(), "venue": event.venue,
                     "association": event.association.name, "registered": event.registered,
+                    "poster": event.poster.url if event.poster else None,
                     "url": f"{section_url(Event)}{event.pk}",
                 }
                 for event in found
