@@ -18,7 +18,7 @@ export const kindOf = (title: string): Kind => WORDS.find(([, words]) => words.t
 
 /** Poster background and text colour. */
 export const POSTER: Record<Kind, [string, string]> = {
-  vote: ['#16d9b0', '#04123f'], hack: ['#070b3a', '#ffffff'], moot: ['#f8d9dd', '#3a0b17'], health: ['#ffe3dd', '#3c0d08'],
+  vote: ['#16d9b0', '#04123f'], hack: ['var(--deep)', '#ffffff'], moot: ['#f8d9dd', '#3a0b17'], health: ['#ffe3dd', '#3c0d08'],
   career: ['#fff0d9', '#2b1400'], sport: ['#bdf3df', '#04251e'], dinner: ['#ffe0bd', '#3c1a00'], talk: ['#dce7ff', '#04123f'],
   faith: ['#0b4f45', '#ffffff'], guild: ['#1b45b8', '#ffffff'],
 };

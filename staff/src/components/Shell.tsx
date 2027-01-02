@@ -9,6 +9,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { number, tidy } from '../format';
 import { Go, inApp } from './Go';
 import { Icon } from './Icon';
+import { ModeButton } from './ModeButton';
 import { initials } from './ui';
 
 function Brand({ session }: { session: Session }) {
@@ -172,7 +173,7 @@ export function Bar({ session, children }: { session: Session; children: ReactNo
   return (
     <BarHost.Provider value={host}>
       {children}
-      {createPortal(<header className="bar"><SearchBox /><Bell /><AccountMenu session={session} /></header>, host)}
+      {createPortal(<header className="bar"><SearchBox /><ModeButton /><Bell /><AccountMenu session={session} /></header>, host)}
     </BarHost.Provider>
   );
 }

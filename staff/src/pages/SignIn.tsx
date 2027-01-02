@@ -1,20 +1,22 @@
 import { TextField, type TextFieldProps } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { saveErrors, useForgotPasswordMutation, useResetLinkQuery, useResetPasswordMutation, useSignInMutation } from '../api';
 import mark from '../assets/nexus-mark.png';
-import { buildTheme } from '../theme';
+import { ModeButton } from '../components/ModeButton';
+import { useMode } from '../mode';
+import { buildTheme, CAMPUS } from '../theme';
 import type { FieldErrors } from '../types';
 
-const theme = buildTheme({ accent: '#1b55e2', 'accent-strong': '#1443b8' });
-
 function Door({ title, lead, children }: { title: string; lead?: ReactNode; children: ReactNode }) {
+  const mode = useMode();
+  const theme = useMemo(() => buildTheme(CAMPUS, mode), [mode]);
   return (
     <ThemeProvider theme={theme}>
       <div className="door">
         <div className="door-brand"><img src={mark} alt="" /><p>Campus Nexus<small>Staff workspace</small></p></div>
-        <main className="sheet"><div className="door-body"><h1>{title}</h1>{lead && <p className="door-lead">{lead}</p>}{children}</div></main>
+        <main className="sheet"><ModeButton /><div className="door-body"><h1>{title}</h1>{lead && <p className="door-lead">{lead}</p>}{children}</div></main>
       </div>
     </ThemeProvider>
   );

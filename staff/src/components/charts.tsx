@@ -89,7 +89,7 @@ export function Sparkline({ values, low }: { values: number[]; low: boolean }) {
   const [least, most] = [Math.min(...values), Math.max(...values)];
   const points = values.map((value, i) => [i * 24 + 4, most === least ? 17 : 28 - ((value - least) / (most - least)) * 22] as const);
   const [x, y] = points[points.length - 1];
-  const color = low ? '#c46200' : 'var(--accent)';
+  const color = low ? 'var(--low)' : 'var(--accent)';
   return (
     <svg width={132} height={34} viewBox="0 0 132 34" role="img" aria-label={`From ${number(values[0])} to ${number(values[values.length - 1])} members in six months`}>
       <polyline points={points.map((p) => p.join(',')).join(' ')} fill="none" stroke={color} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
@@ -112,8 +112,8 @@ export function MoneyFlow({ money }: { money: Money }) {
   if (phone) {
     const most = Math.max(money.billed, collected, spent, 1);
     const bars = [
-      ['billed', money.billed, '#070b3a'], ['collected', collected, 'var(--accent)'], ['still owed', owed, '#ff9d42'],
-      ['spent', spent, '#4a5380'], [over ? 'overspent' : 'in hand', Math.abs(inHand), over ? '#b3261e' : '#16d9b0'],
+      ['billed', money.billed, 'var(--deep)'], ['collected', collected, 'var(--accent)'], ['still owed', owed, '#ff9d42'],
+      ['spent', spent, '#4a5380'], [over ? 'overspent' : 'in hand', Math.abs(inHand), over ? 'var(--bad)' : '#16d9b0'],
     ] as const;
     return (
       <ul className="bars" aria-label={label}>
@@ -153,16 +153,16 @@ export function MoneyFlow({ money }: { money: Money }) {
   const height = Math.max(owedTop + O + (O < 64 ? 40 : 10), handTop + K + (K < 64 ? 40 : 10));
   return (
     <svg className="wide" viewBox={`0 0 1110 ${height}`} role="img" aria-label={label}>
-      <Ribbon from={top} to={top} height={C} x0={172} x1={488} fill="#c9d8ff" />
-      <Ribbon from={top + C} to={owedTop} height={O} x0={172} x1={488} fill="#ffd9b3" />
-      <Ribbon from={top} to={top} height={S} x0={644} x1={936} fill="#d5daea" />
-      {K > 0 && <Ribbon from={top + S} to={handTop} height={K} x0={644} x1={936} fill="#b5f2e3" />}
-      {block(0, top, C + O, '#070b3a', '#fff', short(money.billed), 'billed')}
-      {block(468, top, C, 'var(--accent)', '#fff', short(collected), 'collected')}
+      <Ribbon from={top} to={top} height={C} x0={172} x1={488} fill="var(--flow-in)" />
+      <Ribbon from={top + C} to={owedTop} height={O} x0={172} x1={488} fill="var(--flow-owed)" />
+      <Ribbon from={top} to={top} height={S} x0={644} x1={936} fill="var(--flow-out)" />
+      {K > 0 && <Ribbon from={top + S} to={handTop} height={K} x0={644} x1={936} fill="var(--flow-hand)" />}
+      {block(0, top, C + O, 'var(--deep)', '#fff', short(money.billed), 'billed')}
+      {block(468, top, C, 'var(--accent)', 'var(--on-accent)', short(collected), 'collected')}
       {O > 0 && block(468, owedTop, O, '#ff9d42', '#2b1400', short(owed), 'still owed')}
       {block(918, top, S, '#4a5380', '#fff', short(spent), 'spent')}
       {K > 0 && block(918, handTop, K, '#16d9b0', '#04251e', short(inHand), 'in hand')}
-      {over && <text x={942} y={top + S + 30} fill="#b3261e" fontWeight={700} fontSize={16}>{short(-inHand)} more than came in</text>}
+      {over && <text x={942} y={top + S + 30} fill="var(--bad)" fontWeight={700} fontSize={16}>{short(-inHand)} more than came in</text>}
     </svg>
   );
 }
@@ -231,8 +231,8 @@ export function CollectionSpread({ rows, linkFor }: { rows: AssociationRow[]; li
         const low = isLow(b.row.rate);
         return (
           <Go key={b.row.id} href={linkFor(b.row.id)} aria-label={`${b.row.name}: ${b.row.rate}% collected, ${plural(b.row.members, 'member')}`} onMouseEnter={() => setActive(b.row.id)} onFocus={() => setActive(b.row.id)} onBlur={() => setActive(null)}>
-            <circle cx={b.x} cy={b.y} r={b.r} fill={low ? (big ? '#ff9d42' : '#ffbe82') : big ? 'var(--accent)' : '#a9bff7'} stroke="#fff" strokeWidth={1.5} />
-            {b.r >= 22 && <text x={b.x} y={b.y + 6} textAnchor="middle" fill={low ? '#2b1400' : '#fff'} fontSize={b.r > 27 ? 17 : 14} fontWeight={800}>{b.row.rate}%</text>}
+            <circle cx={b.x} cy={b.y} r={b.r} fill={low ? (big ? '#ff9d42' : 'var(--bubble-low)') : big ? 'var(--accent)' : 'var(--bubble)'} stroke="var(--paper)" strokeWidth={1.5} />
+            {b.r >= 22 && <text x={b.x} y={b.y + 6} textAnchor="middle" fill={low ? '#2b1400' : big ? 'var(--on-accent)' : '#fff'} fontSize={b.r > 27 ? 17 : 14} fontWeight={800}>{b.row.rate}%</text>}
           </Go>
         );
       })}
@@ -246,7 +246,7 @@ export function CollectionSpread({ rows, linkFor }: { rows: AssociationRow[]; li
   );
 }
 
-const STRIP = [['#070b3a', '#fff'], ['#1b45b8', '#fff'], ['#3b8cff', '#04123f'], ['#8db8ff', '#04123f'], ['#16d9b0', '#04251e'], ['#dfe4f3', '#0a1033']];
+const STRIP = [['var(--deep)', '#fff'], ['#1b45b8', '#fff'], ['#3b8cff', '#04123f'], ['#8db8ff', '#04123f'], ['#16d9b0', '#04251e'], ['#dfe4f3', '#0a1033']];
 
 export function FacultyStrip({ rows }: { rows: DeanData['faculties'] }) {
   const shown = rows.length > STRIP.length

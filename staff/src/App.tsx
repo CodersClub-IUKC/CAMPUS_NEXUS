@@ -20,7 +20,8 @@ import { BillMembers } from './pages/BillMembers';
 import { RecordPage } from './pages/RecordPage';
 import { SectionPage } from './pages/SectionPage';
 import { Superuser } from './pages/Superuser';
-import { applyColors, buildTheme } from './theme';
+import { useMode } from './mode';
+import { applyColors, buildTheme, CAMPUS } from './theme';
 import type { Session } from './types';
 
 function Problem({ retry }: { retry: () => void }) {
@@ -67,7 +68,8 @@ export function App() {
 
 function Workspace() {
   const { data: session, isError, error, refetch } = useSessionQuery();
-  const theme = useMemo(() => buildTheme(session?.theme ?? { accent: '#1b55e2', 'accent-strong': '#1443b8' }), [session]);
+  const mode = useMode();
+  const theme = useMemo(() => buildTheme(session?.theme ?? CAMPUS, mode), [session, mode]);
   useLayoutEffect(() => { if (session) applyColors(session.theme); }, [session]);
   const status = (error as { status?: number } | undefined)?.status;
   if (!session && (status === 401 || status === 403)) return <SignIn wrongAccount={status === 403} />;
