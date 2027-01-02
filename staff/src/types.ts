@@ -102,6 +102,8 @@ export interface Field {
     | 'datetime' | 'image' | 'file' | 'hidden' | 'readonly';
   value?: string | boolean | string[];
   choices?: Choice[]; remote?: boolean; source?: string; related?: string | null; clearable?: boolean; max?: number | null;
+  /** The field that decides which choices are offered here. */
+  depends_on?: string;
   cell?: CellValue;
 }
 export interface InlineRow { id: number | null; name: string; fields: Field[]; hidden: { name: string; value: string }[] }

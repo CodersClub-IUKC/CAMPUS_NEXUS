@@ -16,7 +16,7 @@ from django import forms
 from django.contrib import admin
 from django.contrib.admin.helpers import AdminReadonlyField
 from django.contrib.admin.options import IncorrectLookupParameters
-from django.contrib.admin.utils import label_for_field, lookup_field
+from django.contrib.admin.utils import flatten_fieldsets, label_for_field, lookup_field
 from django.contrib.admin.widgets import RelatedFieldWidgetWrapper
 from django.contrib.auth.forms import ReadOnlyPasswordHashField
 from django.contrib.messages import constants as levels
@@ -115,13 +115,21 @@ def get_object(request, section, pk):
     return obj
 
 
+def takes_new_records(request, section):
+    """Some add forms have nothing to fill in, because the system makes those records itself."""
+    if not section.has_add_permission(request):
+        return False
+    shown = set(flatten_fieldsets(section.get_fieldsets(request)))
+    return bool(shown - set(section.get_readonly_fields(request)) or section.inlines)
+
+
 def describe(request, section):
     options = section.model._meta
     return {
         "name": options.model_name,
         "title": item_label(request, section.model),
         "one": str(options.verbose_name).lower(),
-        "can_add": bool(section.has_add_permission(request)),
+        "can_add": takes_new_records(request, section),
     }
 
 
@@ -346,6 +354,21 @@ def section_action(request, name):
 # ---------------------------------------------------------------------
 # Forms
 # ---------------------------------------------------------------------
+# Choices that depend on another answer in the same form: (the other field, how to find matching records).
+DEPENDS_ON = {
+    ("event", "posted_by"): ("association", lambda records, value: records.filter(association_id=value)),
+    ("payment", "fee"): ("membership", lambda records, value: records.filter(association__memberships=value)),
+}
+
+
+def _tie_choices(name, groups):
+    fields = {field["name"]: field for field in _flat(groups)}
+    for (section, child), (parent, _match) in DEPENDS_ON.items():
+        if section == name and child in fields and fields.get(parent, {}).get("kind") == "choice" and fields[child]["kind"] == "choice":
+            chosen = [choice for choice in fields[child]["choices"] if choice["value"] == fields[child]["value"]]
+            fields[child].update(depends_on=parent, remote=True, choices=chosen)
+
+
 def _choices(field):
     return [
         {"value": str(value), "label": str(label)}
@@ -620,7 +643,7 @@ def section_form(request, name, pk=None):
     """Read or save the add form, or one record's page."""
     section = get_section(request, name)
     if pk is None:
-        if not section.has_add_permission(request):
+        if not takes_new_records(request, section):
             raise PermissionDenied
         response = section.add_view(request)
     else:
@@ -642,6 +665,7 @@ def section_form(request, name, pk=None):
     # An inline can be edited by someone who can only view the record itself.
     inlines = [describe_inline(request, inline) for inline in context["inline_admin_formsets"]]
     groups = describe_fieldsets(context["adminform"], section, obj)
+    _tie_choices(name, groups)
     if name == "payment":
         groups = _split_payment(groups)
     editable = any(field["kind"] not in ("readonly", "hidden") for field in _flat(groups)) or any(
@@ -700,6 +724,10 @@ def section_choices(request, name):
         raise Http404
     query = request.GET.get("q", "").strip()[:100]
     records = field.queryset
+    _parent, match = DEPENDS_ON.get((name, request.GET.get("field")), (None, None))
+    within = request.GET.get("within", "")
+    if match and within.isdigit():
+        records = match(records, within).distinct()
     if query:
         related = admin.site._registry.get(records.model)
         if related is not None and related.get_search_fields(request):

@@ -1,5 +1,6 @@
 import { Autocomplete, Drawer, Menu, MenuItem } from '@mui/material';
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useDispatch } from 'react-redux';
 import { notify, useAttentionQuery, useSearchQuery, useSignOutMutation } from '../api';
 import mark from '../assets/nexus-mark.png';
@@ -66,6 +67,8 @@ function SearchBox() {
     const timer = setTimeout(() => setTerm(text.trim()), 250);
     return () => clearTimeout(timer);
   }, [text]);
+  const { pathname } = useLocation();
+  useEffect(() => { setText(''); setTerm(''); }, [pathname]);
   const ready = term.length >= 2;
   const { currentData, isFetching, isError } = useSearchQuery(term, { skip: !ready });
   const hits: Hit[] = (currentData?.groups ?? []).flatMap((group) => [
@@ -161,12 +164,38 @@ function AccountMenu({ session }: { session: Session }) {
   );
 }
 
+const BarHost = createContext<HTMLElement | null>(null);
+
+/** Draws the top bar once for the whole app. Each page's frame then holds it, so an open menu or a half-typed search survives a page change. */
+export function Bar({ session, children }: { session: Session; children: ReactNode }) {
+  const [host] = useState(() => Object.assign(document.createElement('div'), { className: 'bar-host' }));
+  return (
+    <BarHost.Provider value={host}>
+      {children}
+      {createPortal(<header className="bar"><SearchBox /><Bell /><AccountMenu session={session} /></header>, host)}
+    </BarHost.Provider>
+  );
+}
+
+let focused: HTMLElement | null = null;
+function BarSlot() {
+  const host = useContext(BarHost)!;
+  const slot = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    slot.current!.append(host);
+    focused?.focus();
+    focused = null;
+    return () => { if (host.contains(document.activeElement)) focused = document.activeElement as HTMLElement; };
+  }, [host]);
+  return <div className="bar-slot" ref={slot} />;
+}
+
 /** The frame every page sits in. `hero` is drawn on the dark frame, above the white sheet. */
 export function Shell({ session, hero, children }: { session: Session; hero?: ReactNode; children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
   useEffect(() => { setMenuOpen(false); window.scrollTo({ top: 0 }); }, [pathname]);
-  const bar = <header className="bar"><SearchBox /><Bell /><AccountMenu session={session} /></header>;
+  const bar = <BarSlot />;
   return (
     <div className="shell">
       <a className="skip" href="#main">Skip to content</a>

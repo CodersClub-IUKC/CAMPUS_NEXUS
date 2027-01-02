@@ -2187,6 +2187,16 @@ class PaymentAdminForm(forms.ModelForm):
             "reference_code": "Leave blank to generate a unique Campus Nexus payment reference.",
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # A saved payment keeps its charge, so what it was for is shown but can't be retyped.
+        charge = self.instance.charge if self.instance.charge_id else None
+        if charge:
+            for name in ("purpose", "title", "amount_due", "due_date"):
+                if name in self.fields:
+                    self.fields[name].initial = getattr(charge, name)
+                    self.fields[name].disabled = True
+
     def clean(self):
         cleaned = super().clean()
 
@@ -2683,7 +2693,7 @@ class EventAdmin(CheckUserIdentityMixin, admin.ModelAdmin):
 
         # Server-side validation: posted_by must belong to obj.association
         if obj.posted_by_id and obj.posted_by.association_id != obj.association_id:
-            raise ValidationError("posted_by must be a membership in the same association as the event.")
+            raise ValidationError({"posted_by": "Choose someone from the same association as the event."})
 
         super().save_model(request, obj, form, change)
 

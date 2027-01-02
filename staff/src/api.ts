@@ -101,9 +101,9 @@ export const staffApi = createApi({
       providesTags: ['Section'],
       keepUnusedDataFor: 0,
     }),
-    choices: build.query<{ choices: Choice[] }, { name: string; id: string; field: string; q: string }>({
-      query: ({ name, id, field, q }) => ({
-        url: `sections/${name}/choices/`, params: { field, q, ...(id !== 'new' && { id }) },
+    choices: build.query<{ choices: Choice[] }, { name: string; id: string; field: string; q: string; within?: string }>({
+      query: ({ name, id, field, q, within }) => ({
+        url: `sections/${name}/choices/`, params: { field, q, ...(id !== 'new' && { id }), ...(within && { within }) },
       }),
     }),
     saveRecord: build.mutation<{ id: number; name: string; messages: Notice[] }, { name: string; id: string; body: FormData }>({
@@ -167,6 +167,12 @@ const signedOut = createSlice({
 });
 export const { setSignedOut } = signedOut.actions;
 
+/** How many files are being fetched for the person. */
+const files = createSlice({
+  name: 'fetching', initialState: 0, reducers: { fetching: (state, { payload }: PayloadAction<number>) => state + payload },
+});
+export const { fetching } = files.actions;
+
 const notices = createSlice({
   name: 'notices',
   initialState: [] as (Notice & { id: number })[],
@@ -192,7 +198,7 @@ export function saveErrors(error: unknown): FieldErrors {
 
 export const makeStore = () =>
   configureStore({
-    reducer: { [staffApi.reducerPath]: staffApi.reducer, notices: notices.reducer, signedOut: signedOut.reducer },
+    reducer: { [staffApi.reducerPath]: staffApi.reducer, notices: notices.reducer, signedOut: signedOut.reducer, fetching: files.reducer },
     middleware: (getDefault) => getDefault().concat(staffApi.middleware),
   });
 

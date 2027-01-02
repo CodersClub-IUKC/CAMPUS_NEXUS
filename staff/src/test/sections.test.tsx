@@ -93,6 +93,36 @@ describe('pages', () => {
     await user.click(screen.getByRole('link', { name: 'Events' }));
     expect(await screen.findByText('Leave without saving?')).toBeInTheDocument();
   });
+  const blank = { ...page([field('Title')]), id: null, name: 'New event', can_delete: false };
+  test('a saved new record leaves an empty form and a way to open it', async () => {
+    serve({ '/sections/event/new/': blank });
+    const normal = fetch;
+    vi.stubGlobal('fetch', vi.fn(async (input: Request) => (input.method === 'POST'
+      ? new Response(JSON.stringify({ id: 9, name: 'Chess night', messages: [] }), { status: 201, headers: { 'Content-Type': 'application/json' } })
+      : normal(input))));
+    open('/event/new');
+    await userEvent.type(await screen.findByLabelText('Title'), 'Chess night');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/Chess night is added/)).toBeTruthy();
+    await waitFor(() => expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe(''));
+    expect(screen.getByRole('link', { name: 'Open it' }).getAttribute('href')).toContain('/event/9');
+  });
+  test('a ring turns while a page is on its way, and goes when it arrives', async () => {
+    serve({});
+    const normal = fetch;
+    let arrive = () => {};
+    vi.stubGlobal('fetch', vi.fn(async (input: Request) => {
+      if (input.url.includes('/sections/event/')) {
+        await new Promise<void>((go) => { arrive = go; });
+        return new Response(JSON.stringify(list), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return normal(input);
+    }));
+    open('/event');
+    await waitFor(() => expect(document.querySelector('.loading-ring i')).toBeTruthy());
+    arrive();
+    await waitFor(() => expect(document.querySelector('.loading-ring i')).toBeNull());
+  });
   test('the search box lists what it finds', async () => {
     serve({
       '/sections/event/': list,
