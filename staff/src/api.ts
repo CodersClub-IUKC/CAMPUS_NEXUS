@@ -187,8 +187,12 @@ const notices = createSlice({
 export const { notify, dismiss } = notices.actions;
 
 /** What the server said went wrong, for anything that isn't a form. */
-export const problem = (error: unknown) =>
-  (error as { data?: { detail?: string } } | undefined)?.data?.detail ?? "That didn't work. Check your connection and try again.";
+export const problem = (error: unknown) => {
+  const { data, status, originalStatus } = (error ?? {}) as { data?: { detail?: string }; status?: unknown; originalStatus?: number };
+  return data?.detail ?? (status === 404 || originalStatus === 404
+    ? "We couldn't find that. It may have been deleted, or the address may be wrong."
+    : "That didn't work. Check your connection and try again.");
+};
 
 /** Field errors from a refused save, or a plain message for anything else. */
 export function saveErrors(error: unknown): FieldErrors {

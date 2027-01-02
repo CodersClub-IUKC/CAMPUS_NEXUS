@@ -185,6 +185,28 @@ class OneOffPaymentTests(SectionTestCase):
         self.assertEqual((payment.note, payment.charge.title, payment.charge.purpose), ("Blue, size M", "Hoodie", "merch"))
 
 
+class SetPasswordTests(SectionTestCase):
+    def test_a_superuser_sets_a_password_without_leaving_the_app(self):
+        dean = self.users["dean"]
+        page = self.read("superuser", f"sections/user/{dean.pk}/").json()
+        self.assertEqual(page["password_url"], f"/staff/user/{dean.pk}/password")
+        path = f"sections/user/{dean.pk}/password/"
+        refused = self.write("superuser", path, password1="Mango-tree-42", password2="other")
+        self.assertEqual(refused.status_code, 400)
+        self.assertIn("password2", refused.json()["errors"])
+        self.assertEqual(self.write("superuser", path, password1="Mango-tree-42", password2="Mango-tree-42").status_code, 200)
+        dean.refresh_from_db()
+        self.assertTrue(dean.check_password("Mango-tree-42"))
+
+    def test_nobody_else_can(self):
+        target = self.users["superuser"]
+        for role in ("dean", "guild", "association_admin"):
+            response = self.write(role, f"sections/user/{target.pk}/password/", password1="Mango-tree-42", password2="Mango-tree-42")
+            self.assertEqual(response.status_code, 403, role)
+        target.refresh_from_db()
+        self.assertFalse(target.check_password("Mango-tree-42"))
+
+
 class SectionActionTests(SectionTestCase):
     def apply(self):
         member = Member.objects.create(

@@ -130,6 +130,12 @@ describe('pages', () => {
     arrive();
     await waitFor(() => expect(document.querySelector('.loading-ring i')).toBeNull());
   });
+  test('an address copied from the classic admin opens the same list here', async () => {
+    serve({ '/sections/event/': list });
+    open('/campus_nexus/event/#permissions-tab');
+    expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy();
+    expect(vi.mocked(fetch).mock.calls.some(([input]) => new URL((input as Request).url).pathname.endsWith('/sections/event/'))).toBe(true);
+  });
   test('the search box lists what it finds', async () => {
     serve({
       '/sections/event/': list,

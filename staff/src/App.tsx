@@ -1,6 +1,6 @@
 import { ThemeProvider } from '@mui/material/styles';
 import { useLayoutEffect, useMemo } from 'react';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { useDashboardQuery, useSessionQuery } from './api';
 import { LoadingRing } from './components/Loading';
 import { Notices } from './components/Notices';
@@ -13,6 +13,7 @@ import { Billing } from './pages/Billing';
 import { Calendar } from './pages/Calendar';
 import { ImportExport } from './pages/ImportExport';
 import { ReportProblem } from './pages/ReportProblem';
+import { SetPassword } from './pages/SetPassword';
 import { Settings } from './pages/Settings';
 import { ChangePassword } from './pages/ChangePassword';
 import { ForgotPassword, ResetPassword, SignIn } from './pages/SignIn';
@@ -55,6 +56,13 @@ function DashboardPage({ session }: { session: Session }) {
   }
 }
 
+/** An address copied from the classic admin, such as auth/user/5/change/, leads to the same page here. */
+function ClassicAddress() {
+  const [section = '', id, page] = (useParams()['*'] ?? '').split('/').filter(Boolean);
+  const to = ['', section, id === 'add' ? 'new' : id, page === 'password' ? page : undefined].filter((part) => part !== undefined).join('/');
+  return <Navigate to={to} replace />;
+}
+
 /** Pages that need nobody signed in. Everything else waits for a session. */
 export function App() {
   return (
@@ -85,6 +93,9 @@ function Workspace() {
           <Route path="report-a-problem" element={<ReportProblem session={session} />} />
           <Route path="password" element={<ChangePassword session={session} />} />
           <Route path="settings" element={<Settings session={session} />} />
+          <Route path="user/:id/password" element={<SetPassword session={session} />} />
+          <Route path="auth/*" element={<ClassicAddress />} />
+          <Route path="campus_nexus/*" element={<ClassicAddress />} />
           <Route path="bill/:id/attach" element={<BillMembers session={session} />} />
           <Route path=":section" element={<SectionPage session={session} />} />
           <Route path=":section/:id" element={<RecordPage session={session} />} />

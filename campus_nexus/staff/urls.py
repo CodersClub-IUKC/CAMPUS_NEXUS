@@ -28,6 +28,7 @@ urlpatterns = [
     path("api/staff/v1/imports/<slug:key>/template/<slug:kind>/", pages.download_template, name="download_template"),
     path("api/staff/v1/permissions/", pages.permissions, name="permissions"),
     path("api/staff/v1/sections/bill/<int:pk>/members/", sections.bill_members, name="bill_members"),
+    path("api/staff/v1/sections/user/<int:pk>/password/", sections.set_password, name="set_password"),
     path("api/staff/v1/sections/<slug:name>/", sections.section_list, name="section"),
     path("api/staff/v1/sections/<slug:name>/action/", sections.section_action, name="section_action"),
     path("api/staff/v1/sections/<slug:name>/choices/", sections.section_choices, name="section_choices"),
