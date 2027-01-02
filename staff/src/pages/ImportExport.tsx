@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { notify, problem, useCheckImportMutation, useConfirmImportMutation, useModulesQuery } from '../api';
 import { Icon } from '../components/Icon';
+import { Download } from '../components/Loading';
 import { Shell } from '../components/Shell';
 import { Empty } from '../components/ui';
 import { number, plural } from '../format';
@@ -77,14 +78,14 @@ function Module({ item, onChecked }: { item: ImportModule; onChecked: (check: Im
     <li>
       <div className="module">
         <strong>{item.label}</strong>
-        <span><a className="more" href={item.export.xlsx}>Excel</a><a className="more" href={item.export.csv}>CSV</a></span>
+        <span><Download className="more" href={item.export.xlsx}>Excel</Download><Download className="more" href={item.export.csv}>CSV</Download></span>
         {item.importable && <button type="button" className="button quiet" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="upload" />Import</button>}
       </div>
       {open && (
         <div className="import-box">
-          <p>Fill in the template, then choose your file. You check everything before it is saved. <a className="more" href={item.template.xlsx}>Get the template</a></p>
+          <p>Fill in the template, then choose your file. You check everything before it is saved. <Download className="more" href={item.template.xlsx}>Get the template</Download></p>
           <div className="file">
-            <label className="button quiet">{file ? file.name : 'Choose a CSV or Excel file'}<input type="file" accept=".csv,.xlsx" onChange={(event) => { setFile(event.target.files?.[0] ?? null); reset(); }} /></label>
+            <label className="button quiet">{file ? file.name : 'Choose a CSV or Excel file'}<input type="file" onClick={(event) => { event.currentTarget.value = ''; }} accept=".csv,.xlsx" onChange={(event) => { setFile(event.target.files?.[0] ?? null); reset(); }} /></label>
             {item.updateable && <FormControlLabel control={<Checkbox checked={update} onChange={(event) => setUpdate(event.target.checked)} />} label="Also update records that already exist" />}
           </div>
           {error && <p className="form-error" role="alert">{problem(error)}</p>}

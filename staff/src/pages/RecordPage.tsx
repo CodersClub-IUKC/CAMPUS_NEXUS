@@ -85,8 +85,12 @@ function InlineList({ inline, page, rows, values, errors, setRows, setValue, add
   );
 }
 
+interface Added { section: string; id: number; name: string }
+
 /** `refreshing` is true while the saved copy is on its way. The form waits, so nothing typed then is lost. */
-function RecordForm({ page, id, refreshing }: { page: Page; id: string; refreshing: boolean }) {
+function RecordForm({ page, id, refreshing, added, onAdded }: {
+  page: Page; id: string; refreshing: boolean; added: Added | null; onAdded: (added: Added) => void;
+}) {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const name = page.section.name;
@@ -108,7 +112,8 @@ function RecordForm({ page, id, refreshing }: { page: Page; id: string; refreshi
   }, [dirty]);
 
   const setValue = (field: string, value: Value) => {
-    setValues((old) => ({ ...old, [field]: value }));
+    const stale = page.groups.flatMap((group) => group.fields).filter((other) => other.depends_on === field);
+    setValues((old) => ({ ...old, [field]: value, ...Object.fromEntries(stale.map((other) => [other.name, ''])) }));
     setDirty(true);
     setErrors((old) => (old[field] ? Object.fromEntries(Object.entries(old).filter(([key]) => key !== field)) : old));
   };
@@ -118,11 +123,10 @@ function RecordForm({ page, id, refreshing }: { page: Page; id: string; refreshi
     const { body, sentAs } = formBody(page, values, rows);
     const result = await save({ name, id, body });
     if (result.data) {
-      leaving.current = true;
-      setDirty(false);
       const saved = result.data;
-      dispatch(notify([{ kind: 'success', text: page.id ? 'Saved.' : `${tidy(saved.name)} is added.` }, ...saved.messages]));
-      if (!page.id) navigate(`/${name}/${saved.id}`, { replace: true });
+      setDirty(false);
+      dispatch(notify([...(page.id ? [{ kind: 'success' as const, text: 'Saved.' }] : []), ...saved.messages]));
+      if (!page.id) onAdded({ section: name, id: saved.id, name: tidy(saved.name) });
       return;
     }
     const found = Object.fromEntries(Object.entries(saveErrors(result.error)).map(([key, messages]) => [sentAs[key] ?? key, messages]));
@@ -145,6 +149,13 @@ function RecordForm({ page, id, refreshing }: { page: Page; id: string; refreshi
     setAsking(null);
   };
 
+  /** What a choice list needs to know about the answer it depends on. */
+  const narrowing = (field: Field) => {
+    if (!field.depends_on) return {};
+    const within = String(values[field.depends_on] ?? '');
+    const parent = page.groups.flatMap((group) => group.fields).find((other) => other.name === field.depends_on)!;
+    return { within, waitingFor: within ? undefined : parent.label };
+  };
   const shownNames = new Set(page.groups.flatMap((group) => group.fields.map((field) => field.name)));
   // Anything complained about that isn't on the page still has to be said.
   const inlineNames = new Set(page.inlines.flatMap((inline) => [inline.prefix, ...rows[inline.prefix].flatMap((row) => row.fields.map((field) => field.name))]));
@@ -176,9 +187,10 @@ function RecordForm({ page, id, refreshing }: { page: Page; id: string; refreshi
         )}
       </div>
       {page.facts.length > 0 && <dl className="stats">{page.facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{/^\d+$/.test(fact.value) ? number(Number(fact.value)) : fact.value}</dd></div>)}</dl>}
+      {added && <p className="form-done" role="status">{added.name} is added. <More href={`/staff/${name}/${added.id}`}>Open it</More></p>}
       {general.length > 0 && <div className="form-problem" role="alert">{general.map((message) => <p key={message}>{message}</p>)}</div>}
       {page.groups.map((group, index) => {
-        const fields = group.fields.filter((field) => isShown(name, field.name, values) && !(field.cell?.type === 'image' && page.picture));
+        const fields = group.fields.filter((field) => isShown(name, field.name, values) && !(field.cell?.type === 'image' && page.picture) && !(field.kind === 'readonly' && field.label === 'Photo' && group.fields.some((other) => other.name === 'photo')));
         if (!fields.length) return null;
         return (
           <section key={group.title || index} className="group" aria-label={group.title || 'Details'}>
@@ -189,7 +201,7 @@ function RecordForm({ page, id, refreshing }: { page: Page; id: string; refreshi
                 <div key={field.name} className={WIDE.includes(field.kind) ? 'wide-field' : undefined}>
                   {field.kind === 'readonly' && field.cell?.type === 'image'
                     ? <div className="fact"><span>{field.label}</span><Cell cell={field.cell} /></div>
-                    : <FormField field={field} value={values[field.name] ?? (field.name in values ? null : '')} error={errors[field.name]?.[0]} section={name} id={id} onChange={(value) => setValue(field.name, value)} />}
+                    : <FormField field={field} value={values[field.name] ?? (field.name in values ? null : '')} error={errors[field.name]?.[0]} section={name} id={id} {...narrowing(field)} onChange={(value) => setValue(field.name, value)} />}
                 </div>
               ))}
             </div>
@@ -208,7 +220,7 @@ function RecordForm({ page, id, refreshing }: { page: Page; id: string; refreshi
           <button type="submit" className="button solid" disabled={saving}>{saving ? 'Saving' : page.id ? 'Save changes' : 'Save'}</button>
           {page.id
             ? <button type="button" className="button quiet" onClick={() => { setValues(startingValues(page)); setRows(startingRows(page)); setErrors({}); setDirty(false); }}>Undo changes</button>
-            : <Go className="button quiet" href={`/staff/${name}/`}>Cancel</Go>}
+            : <Go className="button quiet" href={`/staff/${name}/`}>{added ? 'Done' : 'Cancel'}</Go>}
         </div>
       )}
       {asking === 'delete' && <DeleteQuestion page={page} onCancel={() => setAsking(null)} onDone={() => { leaving.current = true; navigate(`/${name}`, { replace: true }); }} />}
@@ -224,8 +236,23 @@ function RecordForm({ page, id, refreshing }: { page: Page; id: string; refreshi
 
 export function RecordPage({ session }: { session: Session }) {
   const { section: name = '', id = '' } = useParams();
+  const navigate = useNavigate();
+  const [last, setLast] = useState<Added | null>(null);
+  const [round, setRound] = useState(0);
+  const added = id === 'new' && last?.section === name ? last : null;
   const [params] = useSearchParams();
   const { currentData, error, fulfilledTimeStamp, isFetching } = useRecordQuery({ name, id, search: id === 'new' && params.size ? `?${params}` : '' });
+  // Some lists take a single record, so there is no second one to add.
+  useEffect(() => {
+    if (added && error && 'status' in error && error.status === 403) navigate(`/${name}/${added.id}`, { replace: true });
+  }, [added, error, name, navigate]);
+  /** Empty the form at once, ready for the next one. */
+  const onAdded = (record: Added) => {
+    setLast(record);
+    setRound((old) => old + 1);
+    window.scrollTo({ top: 0 });
+    if (params.size) navigate(`/${name}/new`, { replace: true });
+  };
   return (
     <Shell session={session}>
       {error && !currentData && (
@@ -233,7 +260,7 @@ export function RecordPage({ session }: { session: Session }) {
       )}
       {!error && !currentData && <p className="loading" role="status">Loading</p>}
       {/* A fresh copy from the server starts the form again, so saved values are what you see. */}
-      {currentData && <RecordForm key={`${name}-${id}-${fulfilledTimeStamp}`} page={currentData} id={id} refreshing={isFetching} />}
+      {currentData && <RecordForm key={`${name}-${id}-${round}-${fulfilledTimeStamp}`} page={currentData} id={id} refreshing={isFetching} added={added} onAdded={onAdded} />}
     </Shell>
   );
 }

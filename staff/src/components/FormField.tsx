@@ -11,9 +11,11 @@ interface Props {
   field: Field; value: Value; error?: string; section: string; id: string; onChange: (value: Value) => void;
   /** Choices shared by every row of an inline. */
   choices?: Choice[];
+  /** The answer that narrows these choices, when they depend on one. */
+  within?: string; waitingFor?: string;
 }
 
-function RemoteChoice({ field, value, error, section, id, onChange }: Props) {
+function RemoteChoice({ field, value, error, section, id, onChange, within, waitingFor }: Props) {
   const [text, setText] = useState('');
   const [term, setTerm] = useState('');
   const [open, setOpen] = useState(false);
@@ -22,16 +24,16 @@ function RemoteChoice({ field, value, error, section, id, onChange }: Props) {
     const timer = setTimeout(() => setTerm(text === known?.label ? '' : text.trim()), 250);
     return () => clearTimeout(timer);
   }, [text, known]);
-  const { data, isFetching } = useChoicesQuery({ name: section, id, field: field.source!, q: term }, { skip: !open });
+  const { data, isFetching } = useChoicesQuery({ name: section, id, field: field.source!, q: term, within }, { skip: !open });
   const current = known?.value === value ? known : null;
   return (
     <Autocomplete
       options={data?.choices ?? []} value={current} loading={isFetching} filterOptions={(options) => options}
-      onOpen={() => setOpen(true)} onClose={() => setOpen(false)} disabled={field.disabled}
+      onOpen={() => setOpen(true)} onClose={() => setOpen(false)} disabled={field.disabled || Boolean(waitingFor)}
       inputValue={text} onInputChange={(_event, next) => setText(next)} noOptionsText="No matches"
       getOptionKey={(choice) => choice.value} isOptionEqualToValue={(a, b) => a.value === b.value}
       onChange={(_event, choice) => { setKnown(choice); onChange(choice?.value ?? ''); }}
-      renderInput={(params) => <TextField {...params} label={field.label} required={field.required} error={Boolean(error)} helperText={error ?? (field.help || 'Type to search')} />}
+      renderInput={(params) => <TextField {...params} label={field.label} required={field.required} error={Boolean(error)} helperText={error ?? (waitingFor ? `Choose the ${waitingFor.toLowerCase()} first` : field.help || 'Type to search')} />}
     />
   );
 }
@@ -92,7 +94,7 @@ export function FormField(props: Props) {
           {field.kind === 'image' && text && <img src={text} alt="" />}
           {field.kind === 'file' && text && <a className="more" href={text}>Open current file</a>}
           <label className="button quiet">{chosen ? chosen.name : text ? 'Replace' : 'Choose a file'}
-            <input type="file" accept={field.kind === 'image' ? 'image/*' : undefined} onChange={(event) => { const file = event.target.files?.[0]; if (file) onChange(file); }} />
+            <input type="file" onClick={(event) => { event.currentTarget.value = ''; }} accept={field.kind === 'image' ? 'image/*' : undefined} onChange={(event) => { const file = event.target.files?.[0]; if (file) onChange(file); }} />
           </label>
           {chosen && <button type="button" className="more" onClick={() => onChange(typeof field.value === 'string' ? field.value : '')}>Undo</button>}
           {!chosen && text && field.clearable && <button type="button" className="more" onClick={() => onChange(null)}>Remove</button>}

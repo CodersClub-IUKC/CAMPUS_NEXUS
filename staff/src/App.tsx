@@ -2,9 +2,10 @@ import { ThemeProvider } from '@mui/material/styles';
 import { useLayoutEffect, useMemo } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 import { useDashboardQuery, useSessionQuery } from './api';
+import { LoadingRing } from './components/Loading';
 import { Notices } from './components/Notices';
 import { SignInAgain } from './components/SignInAgain';
-import { Shell } from './components/Shell';
+import { Bar, Shell } from './components/Shell';
 import { AssociationAdmin } from './pages/AssociationAdmin';
 import { Dean } from './pages/Dean';
 import { Guild } from './pages/Guild';
@@ -56,11 +57,11 @@ function DashboardPage({ session }: { session: Session }) {
 /** Pages that need nobody signed in. Everything else waits for a session. */
 export function App() {
   return (
-    <Routes>
+    <><LoadingRing /><Routes>
       <Route path="forgot-password" element={<ForgotPassword />} />
       <Route path="reset-password/:uid/:token" element={<ResetPassword />} />
       <Route path="*" element={<Workspace />} />
-    </Routes>
+    </Routes></>
   );
 }
 
@@ -74,7 +75,7 @@ function Workspace() {
     <ThemeProvider theme={theme}>
       {isError && !session && <div className="sheet alone"><Problem retry={refetch} /></div>}
       {session && (
-        <Routes>
+        <Bar session={session}><Routes>
           <Route index element={<DashboardPage session={session} />} />
           <Route path="calendar" element={<Calendar session={session} />} />
           <Route path="billing" element={<Billing session={session} />} />
@@ -93,7 +94,7 @@ function Workspace() {
               </Shell>
             }
           />
-        </Routes>
+        </Routes></Bar>
       )}
       <Notices />
       {session && <SignInAgain session={session} />}

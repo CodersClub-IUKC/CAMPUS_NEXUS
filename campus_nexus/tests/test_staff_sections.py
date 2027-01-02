@@ -154,6 +154,37 @@ class SectionRecordTests(SectionTestCase):
         self.assertEqual([choice["value"] for choice in choices], [str(self.our_charge.membership_id)])
 
 
+class TiedChoiceTests(SectionTestCase):
+    def test_posted_by_offers_only_people_in_the_chosen_association(self):
+        field = {f["name"]: f for g in self.read("guild", "sections/event/new/").json()["groups"] for f in g["fields"]}["posted_by"]
+        self.assertEqual((field["depends_on"], field["remote"]), ("association", True))
+        for association in (self.ours, self.theirs):
+            found = self.read("guild", "sections/event/choices/", field="posted_by", within=association.pk).json()["choices"]
+            people = set(association.memberships.values_list("pk", flat=True))
+            self.assertEqual({int(choice["value"]) for choice in found}, people)
+
+    def test_lists_the_system_fills_take_no_new_records(self):
+        self.assertFalse(self.read("superuser", "sections/charge/").json()["section"]["can_add"])
+        self.assertEqual(self.read("superuser", "sections/charge/new/").status_code, 403)
+        self.assertTrue(self.read("superuser", "sections/user/").json()["section"]["can_add"])
+
+
+class OneOffPaymentTests(SectionTestCase):
+    def test_a_one_off_payment_can_be_changed_later(self):
+        sent = dict(membership=self.ours.memberships.first().pk, amount_paid="5000", paid_at_0="2027-01-01", paid_at_1="08:00", payment_method="cash",
+                    status="recorded", purpose="merch", title="Hoodie", amount_due="9000")
+        made = self.write("association_admin", "sections/payment/new/", **sent)
+        self.assertEqual(made.status_code, 201, made.content)
+        path = f"sections/payment/{made.json()['id']}/"
+        again = {**self.values("association_admin", path), "note": "Blue, size M"}
+        for name in ("purpose", "title", "amount_due"):
+            again.pop(name)
+        saved = self.write("association_admin", path, **again)
+        self.assertEqual(saved.status_code, 200, saved.content)
+        payment = Payment.objects.get(pk=made.json()["id"])
+        self.assertEqual((payment.note, payment.charge.title, payment.charge.purpose), ("Blue, size M", "Hoodie", "merch"))
+
+
 class SectionActionTests(SectionTestCase):
     def apply(self):
         member = Member.objects.create(

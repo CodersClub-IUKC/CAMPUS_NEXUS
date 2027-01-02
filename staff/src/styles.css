@@ -115,7 +115,13 @@ tbody th a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .message h1 { font: 900 40px/1.05 var(--display); letter-spacing: -.035em; }
 .message a { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .loading { color: var(--quiet); padding: 6vh 0; }
+.loading-ring { position: fixed; inset: 0; z-index: 1600; display: grid; place-items: center; pointer-events: none; }
+.loading-ring i { width: 76px; height: 76px; border-radius: 50%; background: #fff; box-shadow: 0 12px 34px #0a103340; display: grid; place-items: center; }
+.loading-ring i::before, #root:empty::before { content: ""; width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; border: 5px solid #0a10331f; border-top-color: var(--accent, #1b55e2); animation: turn .8s linear infinite; }
+#root:empty::before { position: fixed; top: calc(50vh - 22px); left: calc(50vw - 22px); }
+@keyframes turn { to { transform: rotate(1turn); } }
 .form-error { color: #b3261e; font-weight: 600; }
+.bar-slot, .bar-host { display: contents; }
 .form-done { color: #0b5a4c; font-weight: 600; overflow-wrap: anywhere; }
 
 /* Superuser and Association Admin heroes */
@@ -284,7 +290,9 @@ tbody th a:hover { text-decoration: underline; text-underline-offset: 3px; }
   .strip li { min-height: 124px; }
   .counts { gap: 12px 28px; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; }
+  /* Kept turning, slower, because a still ring looks stuck. */
+  .loading-ring i::before, #root:empty::before { animation: turn 1.6s linear infinite !important; } }
 
 /* Lists and records */
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px; }
@@ -365,6 +373,8 @@ button.more { border: 0; background: none; padding: 8px 0; }
 .dialog h2 { font: 800 24px/1.15 var(--display); letter-spacing: -.025em; overflow-wrap: anywhere; }
 .also { margin: 8px 0 8px 20px; list-style: disc; }
 .toasts { position: fixed; right: 20px; bottom: 20px; z-index: 1500; display: grid; gap: 10px; width: min(400px, calc(100vw - 40px)); }
+/* Keep messages clear of the buttons that stick to the bottom. */
+body:has(.save-bar.floating, .selection) .toasts { bottom: 104px; }
 .toasts li { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; background: #0b5a4c; color: #fff; font-weight: 600; padding: 14px 8px 14px 20px; border-radius: 18px; box-shadow: 0 12px 34px #0a103340; overflow-wrap: anywhere; }
 .toasts .error { background: #a1221b; }
 .toasts .warning { background: #7a4300; }
